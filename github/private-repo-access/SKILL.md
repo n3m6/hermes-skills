@@ -67,7 +67,27 @@ ssh-keygen -t ed25519 -C "agent-<machine>-deploy" -f ~/.ssh/<repo_name>_deploy -
 cat ~/.ssh/<repo_name>_deploy.pub   # copy this
 ```
 
-**Step 2 — User adds it as a DEPLOY key (not an account key):**
+**Step 2 — Register it as a DEPLOY key (not an account key):**
+
+Prefer the API route when the box already holds a `gh` token with ADMIN on the
+repo: it removes the browser round trip and the key is live when the call returns.
+
+*2a — agent-side, via `gh` (needs repo admin, not just write):*
+
+```bash
+gh api -X POST repos/<owner>/<repo>/keys \
+  -f title="deploy <machine>" \
+  -f key="$(cat ~/.ssh/<repo_name>_deploy.pub)" \
+  -F read_only=false
+```
+
+A 200 with `"verified": true` means it is attached; `read_only` carries the
+write decision. Use `-F` for the boolean — `-f` sends the string `"false"` and
+GitHub rejects it. This is a visible repo-settings change: do it when the user
+asked for access, and name the key in the report. A 403 means the token lacks
+admin — fall back to 2b.
+
+*2b — the owner adds it in the browser:*
 - GitHub: repo → Settings → Deploy keys → "Add deploy key". Check "Allow write access" ONLY if the agent must push.
 - GitLab: repo → Settings → Repository → Deploy keys
 - Bitbucket: repo → Repository settings → SSH keys → Deploy keys
@@ -131,12 +151,20 @@ commits under the wrong identity.
   write when the agent must push/PR.
 - **Verify before wiring** — test the key with `ssh -T` before cloning; a
   "Permission denied" during clone is harder to attribute.
+- **`gh auth status` green does not mean the SSH URL works.** gh's token
+  authenticates API and HTTPS only; on a box with nothing in `~/.ssh`, the
+  `git@github.com:` form the user handed you fails `Permission denied
+  (publickey)` while the token holds full repo scope. Build the deploy key — do
+  not silently rewrite their URL to HTTPS, which trades a durable key for a
+  token that expires.
 - **`ssh -T` proves ACCESS, not WRITE access.** A deploy key with the write box
-  unchecked authenticates identically. There is no read-only probe: the only
-  way to confirm write is an actual push (e.g. a throwaway branch you then
-  delete). Don't claim "write access verified" off a successful `ssh -T` — track
-  the read/write decision from what the user checked in the repo settings, and
-  offer a temp-branch push test if write matters.
+  unchecked authenticates identically. Probe first with a dry run against a ref
+  the repo does not have: `git push --dry-run origin HEAD:refs/heads/<probe>`
+  connects to `git-receive-pack`, creates nothing, and exits 0 with `* [new
+  branch]` when the remote accepts the update path (non-zero when it does not).
+  That is good evidence, not proof — hooks and branch protection run only on the
+  real update — so say "write looks allowed" off a dry run and claim verified
+  write only after an actual push. Never claim write from `ssh -T` alone.
 - **If the user pastes keys for several repos in one session, re-test each
   alias afterwards** — they will likely add them at different times, so expect a
   partial state (one `Hi owner/repo!`, one `Permission denied`) and just proceed

@@ -114,6 +114,15 @@ ladder, cleavages or condition scores, read `references/population-code-map.md`
 first** - it carries the cell model, the exact monthly law and its coefficients,
 the two rungs' arithmetic, the derived readers and the honest gaps; re-deriving
 it costs a dozen greps and invites quoting a stale intersection count.
+**For any question about alignment, pact tiers, clients, or how a state joins a
+bloc, read `references/alignment-tier-code-map.md` first** - it carries the exact
+tier/patron writes, the election-installation gap, the inert rungs, the client
+press and the dependence formula; re-deriving it costs a dozen greps and invites
+designing on a false premise. **The 2026-11-20 rulings are settled**: Option B
+(`patron` split from `senior`), election access-then-pact (E2), tiers 1–3, and a
+consent-based tier-3 concession distinct from W-128. The phased plan is
+`docs/alignment-ladder-build-plan-2026-11-20.md`; read it before proposing a
+variant, and do not re-open the rulings.
 Schema constants — read them from the code, never from the register and never
 from this file (both lag by many versions): truth in `crates/core/src/sim.rs`
 (written into the state hash), view in `crates/projection/src/view.rs`, protocol
@@ -122,7 +131,7 @@ save in `crates/session/src/bundle.rs`, content schema in
 `crates/content/src/lib.rs`. `docs/status.md` carries a snapshot worth grepping
 as a starting point, but it is Informative, not proof. Push/pull over the scoped
 ssh host alias `github-wwx` (dedicated deploy key, write access granted) — the
-remote is already `git@github-wwx:promunb/wwx.git`, so plain `git push` works.
+remote is `git@github-wwx:promunb/wwx.git`, so plain `git push` works. **On a fresh box the alias and key do not exist yet**: recreate them per `private-repo-access` (keypair, a deploy key on `promunb/wwx` — `gh api repos/promunb/wwx/keys` works because the account has admin — and the `github-wwx` Host block), then confirm `ssh -T git@github-wwx` greets `Hi promunb/wwx!`. Do not swap in `git@github.com:`: gh's token is HTTPS-only, so SSH there fails `Permission denied (publickey)`. Toolchain on a fresh box: `rust-toolchain.toml` makes rustup fetch 1.91.1 on the first cargo call inside the repo; the Node briefing tests need Node 24 (see `docs/build-and-test.md`, and `toolchain-provisioning` when it is absent).
 The design **lives in this repo** at `docs/design/` and is the source of truth — imported from Drive on 2026-09-22, one file per document. Edit those files in place and commit; Drive is history (see "Where the docs live").
 
 **The rival loop is BUILT and its plan doc is DELETED** (W-085..W-092, authorized
@@ -258,6 +267,16 @@ verdict, then offer the follow-up.
 4. **Parse the LAST match in scrollback, not the first.** A driver that greps the first
    occurrence of a label in a captured pane silently reads an old month; that made one
    full CSV column untrustworthy and forced a disclaimer in the report.
+5. **A piped-stdin probe is cheap and needs no PTY.** For a surface/design read (not a
+   decision-quality playtest), `printf 'open iran\n\nquit\n' | target/ci/wwx play --seed 3`
+   works: each blank line advances one month, screens print in order, and the capture is a
+   file you can grep. Use it when the question is "what does the player see", and keep the
+   PTY driver for runs where interrupts must be answered.
+6. **A pre-existing `target/debug/wwx` is usually stale against `content/`.** It refuses with
+   "economy/economy.json declares schema version N, this build understands N-1" — that is a
+   stale binary, not a content defect. Build through the door first
+   (`python3 tools/job build -p wwx-cli`, ~6 min in the ci profile); the fresh binary is
+   `target/ci/wwx`.
 
 ## Status
 
@@ -930,6 +949,13 @@ When a `[DECIDED]` line and a `[PROPOSED]` line in the same section disagree,
 delete the superseded one — do not leave it above the decision it contradicts.
 When an earlier draft of a doc is wrong, record the correction in place
 ("CORRECTED in v1.2: …") rather than silently editing; the owner re-reads.
+
+For a **design review or appeal analysis** ("what is working / not working / what
+should I improve"), follow `references/design-review-procedure.md`. It carries the
+build-and-probe sequence, the playable-surface rule, and the rule that another
+agent's diagnosis is a hypothesis until the write site has been grepped. For a
+**phased build plan** after an option is chosen, the same reference carries the
+plan shape, the version/evidence ledger and the pre-plan question set.
 
 ## Ruling log (do not re-litigate these)
 
