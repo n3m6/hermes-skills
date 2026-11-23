@@ -127,6 +127,11 @@ Non-native, user-built: the Obsidian-style reference vault (a directory + a skil
   Known-good one-liner:
   `SELECT id, started_at, last_activity_at, message_count, tool_call_count, estimated_cost_usd, end_reason, title FROM sessions ORDER BY started_at DESC LIMIT 30`.
   Validated 2026-10-17: assembling the SELECT from the PRAGMA output worked first try, no retry.
+- **Filter the review window on `last_activity_at`, not `started_at`.** A resumed session keeps its
+  original start date: on 2026-11-22 the only Hermes session of 11-16 lived in an id created 11-14
+  (resumed at 03:34 to repair the sync cron) and a `started_at >= window` filter dropped all 69 of
+  its messages without a word. Select on `last_activity_at`, then read each session's messages with
+  the same numeric filter.
 - **A `memory` op can be refused twice in a row, for two unrelated reasons — read the text.**
   First the content matched the `ssh_access` threat pattern: memory is injected into every
   system prompt, so any credential-path wording (`~/.ssh/…`, `IdentityFile`, a

@@ -221,15 +221,28 @@ protocol, glossary, decisions, first-slice, status + `AGENTS.template.md`; `docs
 per-crate `AGENTS.md` and a root router `AGENTS.md`. House style copied from
 `~/repos/starpath`.
 
-**The REPL playtest skill is project-level and model-agnostic**: `.agents/skills/wwx-first-slice-repl/` in the repo (added `4dfc0ac`): `SKILL.md` plus a REPL guide under its references directory, pointed at from the root `AGENTS.md` "Where to read next" table. Any `wwx play` interaction goes through it (PTY, fog preserved, disposable campaigns outside the repo). It replaces an earlier codex-local copy; do not create per-agent copies.
+**The REPL playtest skill is project-level and model-agnostic**: `.agents/skills/wwx-first-slice-repl/` in the repo (added `4dfc0ac`): `SKILL.md` plus a REPL guide under its references directory, pointed at from the root `AGENTS.md` "Where to read next" table. Any `wwx play` interaction goes through it (PTY, fog preserved, disposable campaigns outside the repo). It replaces an earlier codex-local copy; do not create per-agent copies. Its launch line
+(`tools/job build -p wwx-cli`) is stale for a cold tree — use the long-tier incantation in trap 1.
+**A round is not delivered until its findings are in the repo.** Every earlier round has a
+`docs/playtest-round-*.md` or `playtest-actions-*.md`; the 2026-11-19 round ended with the verdict in
+chat plus "want me to file these?" — no reply, no doc, so 27 months of observation now live only in a
+transcript. Write the round doc (or append to the current action list) in the same turn as the
+verdict, then offer the follow-up.
 
 **Running a playtest from Hermes has four traps; all four cost a run (2026-10-26):**
 1. **The iteration budget is 150 and one screen per `terminal` call eats it.** A full
    1→1965 playtest is ~2h and ~130 tool calls; the run was cut off mid-campaign by the
    cap with the ending unshot. Write a driver script once (`repl.py send` into a tmux
    pane, `digest.py` to read captures back) and run batches in background — one call per
-   batch, not per screen. Build first (`python3 tools/job build -p wwx-cli`, ~384 s ci
-   profile), and know that replay is **3.05 s/month** (240 months ≈ 12 min) so a full
+   batch, not per screen. Build first — but a **cold** `ci` build is ~7.5 min and the `edit`
+   tier caps at 600 s, so plain `python3 tools/job build -p wwx-cli` dies mid-link (exit 124).
+   `build` parses only `--tier`, so `build --tier long --grant owner` is read as a package name
+   and refused ("needs --grant owner"); the long path that works is
+   `python3 tools/job run --tier long --grant owner -- cargo build --profile ci -p wwx-cli`
+   (454 s, 2.6 GiB peak, measured 2026-11-19); a warm tree builds in ~384 s. Replay is
+   **3.05 s/month at 240 months** (≈12 min) but **superlinear**: the 1,200-month century replay
+   runs at ~7.9 s/month (≈2.6 h) and cannot fit the 40-minute `gate` tier, so a century hash is
+   a `long`-tier job, never a gate receipt. Either way a full
    campaign is scripted, never typed. **Always prefix `python3`**: executed directly
    (`tools/job receipt`), the lifecycle guard cannot scan it and blocks the whole call
    ("scan budget was exhausted (remote reads at depth 1)") — `python3 tools/job receipt`
@@ -626,6 +639,10 @@ load-bearing half.
    in `docs/design-docs.md` (a row; the id column takes `— (authored in-repo)`
    because it has no Drive source), and in the `docs/index.md` "all N documents"
    row. Do **not** add a `_provenance.json` entry: that file maps Drive ids only.
+   A **plan or implementation document** is not a design document: it lives
+   directly in `docs/` and gets a row in `docs/index.md`'s plan table. It does
+   not touch `docs/design/index.md`, `docs/design-docs.md` or `_provenance.json`,
+   and it changes no design tags or version stamp.
 5. **The set's version stamps are drifted** (docs sit at different `v1.x` and
    dates). Do not bump the whole set to write one new doc - that is a 20-file
    claim that every section was re-reviewed. Stamp the new doc at the newest
@@ -754,6 +771,41 @@ them — finding that folder cost ~6 calls on 2026-10-17.
   and terminate a war; if it cannot use a lever, cut the lever) and the
   legibility contract (war estimate, monthly front dispatch, decision-point
   notice, ledger; no odds anywhere).
+
+## Economic indicators and readings
+
+An "add some indicators" request is a reader design, not a new economic law.
+
+- **An indicator is a reader, not a mechanic.** Compute it in the `output` phase
+  into the `Derived` store from flows the circuit already produces. A new truth
+  field is the wrong home for display-only arithmetic: it bumps `wwx-truth-vNN`,
+  moves every hash and forces a campaign re-record.
+- **A longer series is an unhashed ring, not a truth change.** `Country` is not
+  serialised and a campaign reconstructs by replaying its commands, so a bounded
+  ring rebuilt in the monthly recorder is deterministic and costs no hash, save
+  or law bump. Keep it bounded (61 entries cover y/y and five years) and prove
+  the change with an identical century hash. Only a *hashed* truth field moves
+  the version and the campaign hashes.
+- **Never introduce a second inequality measure.** The grievance target already
+  reads `1 − income/mean` inside the province at 26% weight (W-145/W-151), and
+  the cleavages' inequality term reads the same income. A headline Gini built
+  from different income will disagree with the ladder the player can see. Derive
+  any distribution reading from that same income; if a Gini is wanted, compute it
+  over province × class cells, never over the three strata, which carry no
+  within-stratum information.
+- **PPP is a deferred module, not a missing indicator.** One unit, 1:1 settlement
+  and a price index opening at 1 in every state make opening parities 1 by
+  construction (W-176). Real income per person already exists; only a relative
+  price level is new, and it must be labelled a model assumption.
+- **Fog-cost every reading before designing it.** Inequality and purchasing power
+  are own-only; a foreign value is a believed scalar with confidence and as-of
+  from a network (W-148 shape), not a map layer or a published statistic.
+- **No composite "economic health" index.** It hides which term moved, invites
+  the player to optimise the number instead of the economy, and breaks the
+  document-not-dashboard rule. Publish a short vector with named causes.
+- Detail on what the household side already computes, the 12-month history and
+  the only sub-stratum distribution: `references/economy-code-map.md`
+  ("Household readings and economic indicators — what exists").
 
 ## Design state you must not contradict
 

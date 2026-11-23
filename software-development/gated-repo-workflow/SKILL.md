@@ -168,6 +168,15 @@ agent run of your own.
 - **Baseline first:** record whatever the project re-derives in one command (test count, fingerprint,
   artifact hashes, the gate's summary line) before dispatching. Every child's "this changed nothing"
   is checked against it, and a claim you cannot re-derive is a claim you can only believe.
+- **Cost the baseline before you run it.** The gate's slowest step decides whether it can finish at
+  all: measure that step once at small scale and extrapolate to the full run before launching it.
+  When the full gate cannot fit the tier, write that in the plan, prove the invariant with the
+  smallest witness that can actually complete, and never call the push gate-verified.
+- **The exit code in a background completion notice is not the job's.** `cmd > log 2>&1; echo
+  "EXIT=$?"` exits with *echo's* status, and `cmd | tail -20` exits with *tail's*. Six backgrounded
+  gates were reported "completed normally (exit code 0)" while the logs held 124/124/101/0/124/0.
+  Use `cmd > log 2>&1; rc=$?; echo EXIT=$rc; exit $rc`, drop the pipe, and read the rc out of the
+  log before believing a green.
 - **Write the bundle** from `templates/delegation-bundle.md`: repo + branch + exact push command, the
   plan's absolute path AND which phase, the project skill to load first, the baseline values, the hard
   rules, the commit protocol, the report format. Every value in FULL — an unexpanded `<placeholder>`

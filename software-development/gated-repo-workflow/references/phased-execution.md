@@ -112,6 +112,15 @@ neighbours of the line and re-gating after each item dominate the cost. So cap a
 ~4 tasks AND make commit-per-item a hard rule of the bundle: a child that commits as it goes loses only
 the uncommitted tail to a cap, where one that batches loses the phase.
 
+## Costing a gate before you launch it
+
+Measure the gate's slowest step at small scale and extrapolate before committing a long run. One
+calibration: a 24-month replay ran ~3 min and moved ~8 s/month, projecting a 1,200-month replay at
+~2.6 h against a 40-minute gate tier. Runs cut at the tier limit — plus one stale-artifact link
+error — burned three hours for a number one small run would have predicted. When the full gate cannot
+fit the tier: write that in the plan, prove the invariant with the smallest witness that can actually
+complete (e.g. the 24-month hash), and never describe the push as gate-verified.
+
 ## Pitfalls
 
 - **A child's summary is a self-report, not a fact.** "Uploaded", "all tests pass", "hashes

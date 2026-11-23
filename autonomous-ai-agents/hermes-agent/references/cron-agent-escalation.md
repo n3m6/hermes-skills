@@ -141,10 +141,16 @@ really is mid-rebase") so a vacuous case fails loudly instead of passing.
 `github/github-auth/scripts/skills-git-sync.sh` in this skills tree is the filled-in
 version of this pattern: weekly reconcile of a skills directory with GitHub, agent-resolved
 conflicts, independent verification, safety refs pruned to the newest five pairs. The cron
-job reaches it through a **symlink** at `~/.hermes/scripts/skills-git-sync.sh`, so the file
-in the skills tree is the single source of truth: edit it there, and never let the entry
-point become a copy — a shim or duplicate drifts, a symlink cannot. Keep it executable
-(`git ls-tree` shows `100755`) so a direct invocation works, not just `bash <path>`.
+job reaches it through a **real wrapper file** at `~/.hermes/scripts/skills-git-sync.sh`
+that `exec bash`es the copy in the skills tree, so the file in the skills tree stays the
+single source of truth: edit it there. The entry point must NOT be a symlink: the scheduler
+resolves the job's script path (`cron/scheduler_script._resolve_script_path`) and fails
+closed outside `$HERMES_HOME/scripts/`, so a link into the skills tree never runs
+(`Blocked: script path resolves outside the scripts directory`). A copied duplicate drifts;
+a 10-line wrapper does not, and it fails loudly if the canonical file goes missing. Keep
+the canonical file executable (`git ls-tree` shows `100755`) so a direct invocation works.
+Watch the write path too: editors and `write_file` follow symlinks, so writing "the entry
+point" while it is a link silently overwrites the canonical script — `rm` the link first.
 
 Put that file under a **non-bundled** skill — grep `.bundled_manifest` in the skills root for
 the name; a bundled skill can be refreshed by a Hermes update and take your additions with

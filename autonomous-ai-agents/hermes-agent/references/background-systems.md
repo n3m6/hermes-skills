@@ -42,6 +42,26 @@ the `cronjob` tool, the `hermes cron` CLI (`list`, `add`, `edit`,
   header/footer instead of being mirrored into the target gateway
   session (keeps role alternation intact).
 
+#### `no_agent` script jobs
+
+- **The script must be a REAL file inside `$HERMES_HOME/scripts/`.** The
+  scheduler resolves the path and fails closed on anything outside that
+  directory, symlinks included, with `Blocked: script path resolves
+  outside the scripts directory`. Keep the canonical script wherever it
+  is maintained and put a 3-line `exec bash <canonical>` wrapper in
+  `scripts/` — never a symlink, and never a second copy that drifts.
+- **A hand run does not test the cron path.** The guard sits in the
+  dispatch layer, so `bash ~/.hermes/scripts/<job>.sh` succeeds while the
+  job still fails at 03:00. Verify with `hermes cron run <job_id>` (runs
+  now) and confirm the attempt row is `completed`.
+- **Diagnose from the attempt history, not the prose:** `hermes cron
+  doctor` flags stale failures; per-attempt detail lives in
+  `~/.hermes/cron/executions.db` (`select claimed_at, status, error from
+  executions where job_id='<id>' order by claimed_at desc`); delivery
+  evidence is the `delivered to <target>` line in
+  `~/.hermes/logs/agent.log`. `last_status`/`last_error` in `jobs.json`
+  are the scheduler's own verdict and clear on the next good run.
+
 User docs: https://hermes-agent.nousresearch.com/docs/user-guide/features/cron
 
 ### Curator (skill lifecycle)

@@ -198,6 +198,80 @@ price ceiling caps cumulative damage; and there is no cash/notes channel, so
 "inject money" means crediting deposits and choosing who bears the unbacked
 liability.
 
+## Household readings and economic indicators — what exists
+
+Read this before answering "what indicators, statistics, inequality or PPP can
+we add?". It is the household end of the same circuit, and the laws above (one
+aggregate price, no parity, fog) bind every reader built on it.
+
+- **Per-class paid flows: `ClassOutcome`** (`systems/economy/circuit.rs`). It
+  carries `people`, `wages`, `works_wages`, `insurance_contributions`,
+  `insurance_benefits`, `dividends`, `support`, `taxes`, `consumption` / `spent`
+  / `needs` by category, `employment`, `wage_arrears`, `deposits`,
+  `disposable_income`, `basic`, `real_income_raw`, `opening_sol`, `reference_sol`,
+  `deprivation`, `dispossession`. That is the household side of the national
+  accounts, already computed every month — do not rebuild it in a reader.
+- **The existing purchasing-power measure** is
+  `real_income_raw = (wages + dividends + support + insurance_benefits −
+  insurance_contributions − taxes) / (people × price)`, exact Q32 in the monthly
+  fold. `income_sol` then values that real income against the class's own basket
+  interpolated between its SoL-0 and SoL-1 baskets at opening prices, so "income
+  in basket units" is also already a reader. Two purchasing-power concepts exist;
+  a third is almost certainly a duplicate.
+- **Twelve completed months are retained** per state in `household_history`
+  (`class`, `basic`, `deprivation`, `disposable_income`, `deposits`), bounded to
+  12, excluded from the truth digest and projected as `household_history`.
+  A longer series does **not** require a truth change: `Country` has no
+  `Serialize`, the save bundle carries no world state, and a campaign is
+  reconstructed by replaying its commands, so an unhashed ring rebuilt in the
+  monthly recorder is deterministic and free of hash/save/law bumps. Keep the
+  ring bounded (61 entries give a 13th-month y/y and a 61st-month five-year
+  comparison); prove the change with an identical century hash, not with a
+  truth version bump.
+- **The only sub-stratum income distribution is province × class.** `income_of`
+  (`truth/pop.rs`) scales a class's real income by
+  `development·w_d + infrastructure·w_i`; `ProvinceIncome` (`truth/income.rs`)
+  builds a province's class table through that same function. A Gini over the
+  three strata carries no within-stratum information; a Gini over province ×
+  class cells is a real distribution but a full-map pass — own state only, or
+  LOD-gated, never monthly for every state on the century replay.
+- **One aggregate price per state, opening at `Fixed::ONE`.** No per-good prices,
+  no parity field, no conversion. Opening parities are 1 by construction (W-176
+  keeps the peg deferred), so "PPP-adjusted income" reduces to the real income
+  above. The only additional construct the engine supports is a relative price
+  level `P_c / P_ref` for one reference basket, and that is a model assumption,
+  not a measurement.
+- **Fog, before the design (W-158, W-265).** Published for foreign states: formal
+  real and nominal GDP, formal sector shares, the national budget (defence net of
+  the intelligence transfer), trade partners / imports / exports / balance, debt
+  owed to the observer, a started crisis's kind and severity, and
+  unemployment / participation / attainment under the published-statistics rule.
+  Private: class cash, consumption, private arrears, bank balance sheets,
+  reserves, grey and black. Believed: crisis risk, true debt, black budget, grey
+  sector, foreign class cash. Any inequality or purchasing-power reading is
+  therefore own-only; a rival's value arrives as a believed scalar with
+  confidence and as-of through a network, in the W-148 shape.
+- **Where a new reading goes.** Compute it in the `output` phase and store it in
+  the `Derived` store's `Output` (`stores.rs`) — not truth, so no hash bump, no
+  save migration and no re-record. Project it as a DTO and bump `VIEW_SCHEMA`
+  when the view's shape changes; `apps/ui/economy.ts` hard-codes the accepted
+  schema string and rejects an unreviewed field by name, so the UI reader and
+  its test move in the same commit. A reading that has to be persisted is a
+  mechanic, not an indicator, and needs the full command → admission → truth →
+  ledger → projection chain.
+- **Read the canonical owner, never re-derive.** `Economy.gdp` is the published
+  real GDP at opening prices; `trend_gdp` is an internal smoothing used by the
+  external limits and is not output. The published deficit is
+  `Economy.settlement.public_deficit()`, not a method on `Economy`.
+  `DomesticBook::basic_basket_cost` is food + consumer at the current price for
+  the whole class, not all seven categories and not per person.
+  `essential_dependence` is the largest partner's share of essential use — a
+  concentration measure, not "imports as a share of consumption".
+- **The opening is not a measurement.** `ClassOutcome.real_income_raw` is zero
+  at the opening and first measured after the first settlement, so an index
+  labelled 1945 = 100 is really first-settled-month = 100. Say so in the
+  printed line rather than implying the opening month was observed.
+
 ## Coercion instruments: what exists and what gates it
 
 - `Command::Sanction` / `LiftSanction` — `Economy.sanctions`; `trade::embargoed`
