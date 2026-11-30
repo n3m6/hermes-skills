@@ -118,10 +118,14 @@ an in-repo economy verification skill under `.agents/skills/`, and a large
 `docs/economy-circulation-*` doc set are new. The schema constants below predate this
 and were NOT re-verified - grep the code.
 **For any "how is X implemented?" question about trade, external money, currency,
-inflation or economic coercion, read `references/economy-code-map.md` first** - it
-carries the module layout, the funding order, the trade weights, the inflation
-chain, the coercion instrument gates and the documented dead keys; re-deriving it
-costs a dozen greps.
+inflation, the black budget or economic coercion, read
+`references/economy-code-map.md` first** - it carries the module layout, the
+funding order, the trade weights, the inflation chain, the black-budget loop
+(every funding leg in, and the account each verb's cost pays, the establishment's
+receipts-share sizing, and the no-interest/no-overdraft account rules), the coercion
+instrument gates and the documented dead keys; re-deriving it costs a dozen greps. If a
+compaction has replaced the body with `[SKILL_PRUNED]`, reload it before answering — the
+map already covers the loop that looks like it needs fresh greps.
 **For any "how is X implemented?" question about populations, the instability
 ladder, cleavages or condition scores, read `references/population-code-map.md`
 first** - it carries the cell model, the exact monthly law and its coefficients,
@@ -269,7 +273,7 @@ verdict, then offer the follow-up.
 
 **The report shape the owner asks for:** a playthrough summary (seed, months played, strategy, final state); critical gameplay and balance issues sorted by severity with concrete month-numbered examples; usability and CLI-ergonomics friction (layout, information hierarchy, command structure, input flow); then a prioritized actionable QoL list, high impact and low effort first. Verdict first, evidence attached to every claim; label inference as inference.
 
-**Running a playtest from Hermes has six traps; all six cost a run:**
+**Running a playtest from Hermes has seven traps; each has cost a run:**
 1. **The iteration budget is 150 and one screen per `terminal` call eats it.** A full
    1→1965 playtest is ~2h and ~130 tool calls; the run was cut off mid-campaign by the
    cap with the ending unshot. Write a driver script once — `scripts/repl_driver.py` in
@@ -309,17 +313,35 @@ verdict, then offer the follow-up.
    works: each blank line advances one month, screens print in order, and the capture is a
    file you can grep. Use it when the question is "what does the player see", and keep the
    PTY driver for runs where interrupts must be answered.
-6. **`target/debug/wwx` is not a playtest binary.** `make build` and `cargo build
-   --workspace` produce the dev profile; it is not merely slower, it is unusable for
-   interactive play — a 3-month replay exceeded 180 s and the opening screen had not
-   painted after 90 s. Build the `ci` profile at the current tip (`python3 tools/job run
-   --tier long --grant owner -- cargo build --profile ci -p wwx-cli`) and check freshness
-   before starting: a `target/ci/wwx` left from an earlier session will silently play the
-   older law. Compare its mtime with `git log -1 --format=%ct`, or rebuild; report which
-   revision the binary is. A pre-existing binary that refuses with "economy/economy.json
-   declares schema version N, this build understands N-1" is stale against `content/`, not
-   a content defect — build through the door first (`python3 tools/job build -p wwx-cli`,
-   ~6 min in the ci profile); the fresh binary is `target/ci/wwx`.
+6. **`target/debug/wwx` is not a playtest binary, and a pre-existing `target/ci/wwx`
+   is usually stale against `content/`.** `make build` and `cargo build --workspace`
+   produce the dev profile; it is not merely slower, it is unusable for interactive
+   play — a 3-month replay exceeded 180 s and the opening screen had not painted after
+   90 s. Build the `ci` profile at the current tip
+   (`python3 tools/job run --tier long --grant owner -- cargo build --profile ci -p wwx-cli`)
+   — the long-tier incantation from trap 1, because a cold `ci` build outlives the default
+   tier — and check freshness before starting: a `target/ci/wwx` left from an earlier
+   session will silently play the older law. Compare its mtime with `git log -1
+   --format=%ct`, and confirm it is newer than every `.rs`/`.json` under `crates/` and
+   `content/`, or rebuild; report which revision the binary is. A "Finished in 0.1 s"
+   there is the fingerprint cache proving the binary is current, not a skipped build. A
+   pre-existing binary that refuses with "economy/economy.json declares schema version N,
+   this build understands N-1" is stale against `content/`, not a content defect — build
+   through the door first (`python3 tools/job build -p wwx-cli`, ~6 min in the ci profile);
+   the fresh binary is `target/ci/wwx`.
+7. **A turn is the monthly tick, not the screen — measure it per host, never reuse a number.**
+   `target/ci/wwx play --seed 3` reaches the first prompt in ~13–15 s (about 10 s is content
+   load; a `printf 'quit\n'` run isolates it) and then costs ~9–10 s per month on the Avoton
+   box, creeping up as the campaign ages. Batching does not help: `wait 40` averaged 8.9 s/month
+   against 9.7 s for single turns, because `PlayerSession::advance` calls `session.advance(1)`
+   for every month and projects only the final screen — a 240-month campaign is ~35–40 min of
+   wall clock before any thinking. Time it with `scripts/turn_time.py` (PTY, startup reported
+   apart from per-turn deltas); the prompt is the literal `\n> `, so match
+   `buf.endswith(b"> ")` — `buf.rstrip().endswith("> ")` never fires because `rstrip` eats the
+   trailing space. Name the command that produced a batch figure (`months N` stops early on the
+   interrupt tier while `wait N` passes ordinary news) and name the machine: the owner's laptop
+   is faster than this one, and the figures already written into `docs/` were measured
+   elsewhere or on another revision.
 
 **Quote a long run's ETA from measurement, never from the last chunk's rate.** Live `play`
   ticks are superlinear too, and worse than replay: months 25→100 ran at ~18 s/month,
@@ -1192,7 +1214,10 @@ flipped, register entries moved to the closed history.
   60/26/14 grievance split while `values` carries W-157's 45/20/10/25, and it
   narrates every retired key. Read `values` for behaviour, `$comment` only for why
   a number was once chosen; when prose and `values` disagree, `values` is the
-  world and the prose is history.
+  world and the prose is history. **Never `cat` or `grep` the file**: that one
+  `$comment` string is hundreds of kilobytes and a single call floods the context,
+  so load `values` in Python and print only the keys you need - the same trap as
+  `content/economy/economy.json`, whose `$comment` is the largest in the tree.
 - **Any count in prose is stale by the next content revision.** Cell counts in
   code comments and design docs (159,329 / 160,113) predate the current content;
   recompute from `content/` before quoting a world size. The same applies to

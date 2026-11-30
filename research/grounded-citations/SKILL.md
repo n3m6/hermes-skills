@@ -1,7 +1,7 @@
 ---
 name: grounded-citations
 description: "Ground answers and documents in cited, verifiable sources."
-version: 1.2.0
+version: 1.4.0
 author: Hermes Agent + Teknium
 license: MIT
 platforms: [linux, macos, windows]
@@ -139,7 +139,7 @@ with every claim attributed to the platform it came from:
 | Blogs / releases / changelogs | `rss-feeds` (`read`, `discover`) | dated primary posts, version history |
 | Video | `youtube-content` | walkthroughs, demos, talks |
 | Code | `terminal` with `gh search repos` / `gh search issues` | implementations, open bugs |
-| X/Twitter | `xurl` (needs API access) | announcements, developer chatter |
+| X/Twitter | `xurl` when API access exists; otherwise the keyless mirror APIs in the `xurl` skill | the post itself, announcements, developer chatter |
 
 The `reddit-reading` and `rss-feeds` skills are optional. If absent, install with
 `hermes skills install official/social-media/reddit-reading` or
@@ -212,6 +212,70 @@ table rows (`|`), and fenced code are dropped; blockquote markers are stripped.
 Provenance is declared by either a `[n]` citation or an `[unverified]` marker,
 so a sentence carrying both counts once. Run `verify` without a threshold first
 and read the `info: stats:` line to see the counts before picking a number.
+
+## Auditing a Claim Thread
+
+When the user hands you someone else's post, thread, or viral claim and asks
+what it means, the deliverable is a verdict, not a summary: what is asserted,
+which parts replicate, where the reasoning outruns the evidence, and what would
+settle it. These four rules carry most of the weight:
+
+- **Split the post into reported facts and inference.** Venues, dates,
+  organizations, quoted people and their stated roles are checkable. "This
+  implies", "expect an announcement", and crescendos about the future are not.
+  Audit the first set, then judge the second as interpretation and label it so.
+- **Open every source the post quotes, and read its opening lines.** Viral
+  posts lift the middle of a thread and drop the caveat that frames it: a
+  "here is what we should prepare for" thread reads as "it has already
+  happened" once the first line — the one saying the rumors are "some blown
+  up, others flat out wrong" — is omitted. The opening line is where the
+  author's actual stance lives.
+- **Count every "N of N" claim.** Enumerate the names yourself against the
+  source list. Near-total overlap is usually real; exact tallies often are not.
+  Reporting the precise number is the cheapest proof the audit happened.
+- **Calibrate to the most credible named source's own hedge, not the loudest
+  quote.** If a researcher's blog says the breakthrough "will not lead to
+  imminent danger for any currently deployed systems", that sentence is the
+  finding and the poster's extrapolation is commentary.
+
+Also check the primary page's status rather than the post's description of it
+(an organization's "forthcoming statement" link either resolves to text or it
+does not), and translate technical claims into blast radius — which deployed
+systems actually depend on the primitive in question, and which do not.
+
+- **Gloss every term the verdict relies on.** "Lattice", "KEM", "estimator",
+  "module-LWE" carry no meaning for most readers. One clause of definition at
+  first use costs a line; skipping it costs a whole follow-up turn that starts
+  from zero.
+
+### Inferring an Undisclosed Result
+
+When the claim is credible but its content is withheld — a lab confirms work, a
+committee convenes, nobody says what — the audit becomes an inference problem
+and the metadata is the evidence. Four moves carry it:
+
+- **Read the agenda as a pipeline**, not a programme: group sessions by
+  function (what to attack / how to attack / how to measure / how the cost is
+  computed). The function that appears last names the shape of the claim — a
+  session on estimators means a cost model moved, not that a scheme fell.
+- **Weight roster absences above presences.** Presences are noisy; organizers
+  invite friends. Absences are informative — a disclosure body for one class of
+  break is not staffed entirely with specialists in another. The missing
+  specialties are the strongest single argument available.
+- **Borrow the attack style from the same actors' last demonstrated result.**
+  Capability generalises before targets do.
+- **Score candidates against the field's own published significance
+  threshold** — a named researcher's "this would matter if it cost N bits" —
+  rather than against the volume of the surrounding hype.
+
+Deliver ranked hypotheses with coarse probability bands, each carrying its
+supporting observation and its falsifier. A lone confident answer, or a
+hypothesis with no falsifier, is the wrong shape. Full method and report
+template: `references/inferring-undisclosed-results.md`.
+
+`references/auditing-claim-threads.md` holds the fetch and page-history
+recipes (mirror APIs, Wayback CDX and compressed raw replays) and the report
+shape to deliver.
 
 ## Pitfalls
 

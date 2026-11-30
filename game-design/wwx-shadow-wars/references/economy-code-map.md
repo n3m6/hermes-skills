@@ -272,6 +272,83 @@ aggregate price, no parity, fog) bind every reader built on it.
   labelled 1945 = 100 is really first-settled-month = 100. Say so in the
   printed line rather than implying the opening month was observed.
 
+## The black budget: where the covert units come from and where they land
+
+A covert "unit" is the same `Money` unit as prices, wages and GDP (content
+authors GDP in monthly million 2011 int$). There is no second currency and no
+separate pool: the black budget is an ordinary deposit account, `routes.black`
+in the same `FinanceBook`, read through `Truth::black_cash(state)`. No routes
+means no cash. It earns no interest (deposit interest is paid only to class
+accounts) and has no overdraft: an unpaid link, programme or allocation suspends
+(W-259) instead of accruing arrears, and an establishment that cannot pay
+carries a shortfall into its headcount.
+
+**In (monthly, in this order)**
+- **Official transfer.** `fiscal::public_spending` runs
+  `defence_split(envelope, intelligence_share)` BEFORE military procurement
+  (W-253): the share is taken off the top of the defence envelope and crowds
+  out military goods 1:1. `Lever::IntelligenceShare` is a phased unit-interval
+  lever, opening per state and capped by `covert.intelligence_share_max_ppm`;
+  the AI nudges it by `covert.intelligence_share_response_step_ppm` when
+  underfunded or above `covert.intelligence_share_reserve_band_months`.
+  `BudgetSettlement.defence` books `defence_paid + black_paid`, and
+  `public_deficit()` then subtracts `black_inflow` — the published budget shows
+  defence net of the transfer (W-265) although the Treasury really paid it.
+  That subtraction is the fog, not a bug.
+- **Grey proceeds.** `CommandPayment::GreySkim` moves the HOST state's
+  grey-sector cash into the actor's black account: earned from the target's
+  informal economy, not minted, and uncapped by the national budget (design
+  8.8).
+- **Named receipts.** `black_credit_other` (a funded money effect paid in).
+- **Opening stock.** With an establishment, `establishment_reserve` =
+  `covert.opening_reserve_months` × (payroll + facilities + inherited
+  operations); otherwise the `budget.opening_units` diagnostic fallback. The
+  slice's flat "8 units a month" and its 12-unit opening are historical —
+  `budget.monthly_units` is retired and only the fallback survives.
+
+**Out (every leg is a transfer to a named account)**
+- Verb prices live in `content/verbs/verbs.json`: `cost.start_units` at
+  admission, `per_month_units` while a staged programme runs, `upkeep_units`
+  for a held task, and `recipient` naming the beneficiary. Most verbs pay
+  `target-services`; the class-targeted ones are `fund-opposition-party` →
+  `target-lower` and `cultivate-asset` → `target-middle`, and
+  `counter-intelligence` pays `actor-services`. Network establishment,
+  counter-intelligence and coup failure have their own roles in
+  `content/economy/economy.json` `covert_costs` (network → `target-middle`, the
+  other two → `actor-services`).
+- Patron links (party, figure or government upkeep) debit the patron's black
+  account and pay the organisation's recipient in the host state.
+- Establishment: payroll → the state's classes (middle stratum first, then
+  lower, then upper; adds `wages` and `employment`), facilities → administrative
+  goods at the domestic price, training → the services sector. It targets a
+  share of the black receipts trend
+  (`covert.establishment_target_receipts_share_ppm`) at the state's own wage per
+  head, so the same units buy fewer heads in a rich state.
+- Service development (lever, W-254): black cash above the month's due task
+  charges → own services sector, buying intelligence capital.
+- Recycling (W-194): cash above `covert.black_reserve_months` of inflow buys
+  consumer/luxury goods from the state's own grey sector — the terminal purchase
+  that turns an idle hidden programme into visible demand and corruption.
+
+**Where the recipient's economy takes it.** A class account books the receipt
+as `support` in `command_income`, which enters disposable income and is consumed
+and taxed. A sector account simply gets the cash, which then flows through the
+ordinary monthly settlement. A cross-border payment is a transfer, never trade:
+it does not enter `imports`/`exports`, so a foreign operation is a resource
+transfer out of your economy into the target's services sector.
+
+**The second constraint is people.** `staffing::monthly::Cohort::select` takes
+capacity = establishment headcount, cash = black cash and due = the month's
+charge, and picks which tasks are served (behind `balance.staffing_enabled`;
+disabled falls back to the legacy aggregate quote). Money alone does not buy
+parallel operations; hiring does.
+
+**One charging function.** `programme::charge_a_month` is read by the world, the
+projection's budget line and the AI, so the screen and the charge cannot drift.
+`BlackBudgetMonth` (truth) is the closed decomposition: opening, official
+transfer, grey, other named income, payroll, facilities, training, programmes,
+allocations, links, capital development, recycling, closing.
+
 ## Coercion instruments: what exists and what gates it
 
 - `Command::Sanction` / `LiftSanction` — `Economy.sanctions`; `trade::embargoed`

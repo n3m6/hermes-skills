@@ -1,7 +1,7 @@
 ---
 name: xurl
-description: "X/Twitter: read quote chains, post, search, DM, media."
-version: 1.1.3
+description: "X/Twitter: read quote chains and mirrors, post, search, DM, media."
+version: 1.1.4
 author: xdevplatform + openclaw + Hermes Agent
 license: MIT
 platforms: [linux, macos]
@@ -203,6 +203,36 @@ from the JSON response:
 ```bash
 xurl --app APP_NAME '/2/tweets/2057909493250539891?expansions=author_id,attachments.media_keys,referenced_tweets.id&tweet.fields=created_at,lang,public_metrics,context_annotations,entities,possibly_sensitive,conversation_id,in_reply_to_user_id,referenced_tweets,article'
 ```
+
+### Reading without credentials (read-only mirrors)
+
+When the user hands you a link and wants to know what it says — no posting, no
+engagement — you do not need the X API, an app, or auth. Mirror services return
+the post as JSON:
+
+```bash
+curl -s "https://api.fxtwitter.com/HANDLE/status/POST_ID"    # primary
+curl -s "https://api.vxtwitter.com/HANDLE/status/POST_ID"    # fallback
+```
+
+Read `tweet.text` (full text — no "Show more" truncation), `created_at`,
+`replies` / `retweets` / `likes`, `author.screen_name`, and `media.all[].url`.
+A root post may come back with `conversation_id: null`; replies and self-thread
+continuations are separate post IDs, found with `xurl search "from:HANDLE"` or
+a web search on the root URL, which surfaces sibling post URLs with their text.
+
+**Pull every image.** Self-threads attach their evidence as screenshots. Append
+`?name=orig` to each `media.all[].url` for the full-resolution file and pass it
+to `vision_analyze` — the screenshot is frequently the only surviving artifact
+of a page that has since been edited, so it is evidence rather than decoration.
+
+- For any x.com link, reach for the mirror API before the page itself: x.com
+  serves a JS-walled page that plain extraction usually cannot read, and the
+  JSON is both faster and complete.
+- Metrics move within seconds of posting. Note when you pulled the counts if
+  you quote them.
+- Mirrors are third-party endpoints. Use them for public posts only — never
+  for DMs or anything the user marked private.
 
 ### Reading a quote chain (explaining a tweet and everything it quotes)
 
