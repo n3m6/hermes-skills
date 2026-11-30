@@ -221,10 +221,8 @@ build cannot reach. Do not quietly narrow them, and do not skip them:
 - **When the design pairs a machine half with a human half** (questions only the owner
   can answer, a verdict only a person can give), print them at the end of the run and
   hand the owner the exact command that plays it. The decisions *you* need while
-  building go to him the same way: numbered, options lettered (a)/(b)/(c), the
-  recommended one FIRST and carrying a one-clause why, so a terse reply works
-  (`1a 2b`, `ok`). He answers in bulk and terse, so an open-ended prose question gets
-  deferred and the build stalls on it; a lettered one gets answered in one line.
+  building go to him the same way — numbered, options lettered, recommended-first
+  (rule 14 of `gated-repo-workflow`) — so a terse reply (`1a 2b`, `ok`) works.
 
 ## Traps
 

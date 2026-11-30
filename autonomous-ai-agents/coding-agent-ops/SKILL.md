@@ -8,7 +8,7 @@ platforms: [linux, macos]
 metadata:
   hermes:
     tags: [coding-agents, harness, systemd, tmux, observability, opencode, dsh, benchmark]
-    related_skills: [gated-repo-workflow]
+    related_skills: [claude-code, codex, gated-repo-workflow]
 ---
 
 # Coding agents on this box: launch, supervise, inspect, nudge
@@ -30,8 +30,9 @@ self-report are not.
 - **Nudge (C)** — "ask whether it's stuck", "tell it X". The one case where typing into a pane is the
   job.
 
-Not for: the owner's repos, gates and plan execution (`gated-repo-workflow`), or the design of the
-agent product's own codebase.
+Not for: the owner's repos, gates and plan execution (`gated-repo-workflow`), handing a coding task
+to an agent in the first place (the `claude-code` and `codex` skills own delegation — this skill takes
+over once the agent is running), or the design of the agent product's own codebase.
 
 ## Rules that hold in all three modes
 

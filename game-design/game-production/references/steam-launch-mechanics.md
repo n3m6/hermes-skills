@@ -54,15 +54,13 @@ What moves the rate:
 - **Bigger bases convert a larger share in launch week**, not a smaller one.
 - Price point shifts absolute conversion (under ~$10 the absolute rate is higher).
 
-## Reading Steam's numbers without fooling yourself
+## Reading the numbers
 
-- The store page's 30-day figure and the review API's all-time figure differ by
-  design: `purchase_type=all` counts key/free activations, `purchase_type=steam`
-  counts store purchases. Cite which is which and never quietly take the flattering
-  one.
-- The store page's "N% of the M user reviews in the last 30 days are positive" line
-  is the unambiguous recent figure; the API's `day_range` window is fussy.
-- Review counts are a sales *proxy*, never units.
+The store and review endpoints, the `purchase_type` split, the 30-day-vs-all-time
+disagreement and the sales-proxy caveat are measurement mechanics, not launch
+mechanics: they live in the `product-teardown` skill's `game-market-metrics`
+reference. Cite every number with its source and
+date-of-pull; review counts are a proxy, never units.
 
 ## Fest-ish calendar (as announced, through June 2027)
 

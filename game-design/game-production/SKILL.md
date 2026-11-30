@@ -139,7 +139,8 @@ Procedure: find the incumbents by searching the store with the game's own pitch;
 pull store search → app details → reviews, then read the incumbent's **news feed**
 (cadence, subject list, every public release-date slip) — it is the competitor's
 marketing machine written down and the single most useful fetch in the exercise →
-pull the market numbers, each cited with source and date-of-pull → locate the
+pull the market numbers with the store and review endpoints in the `product-teardown`
+skill's `game-market-metrics` reference, each cited with source and date-of-pull → locate the
 audience where it actually posts, not where it should → build the tiered menu and a
 concrete sequence for the next twelve months → state the one-shot assets out loud
 → offer the written artifact rather than producing it unasked.

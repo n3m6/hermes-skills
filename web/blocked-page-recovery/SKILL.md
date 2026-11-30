@@ -117,6 +117,27 @@ look for:
   mining recipe — resumable sweep scripts plus the endpoint reference — is the
   `reddit-mining` skill.
 
+### 5. Browser-solved challenge → cookie handoff (bulk fetch)
+
+Some bot walls (friendly-captcha/Anubis `_fs_ch_*`, Cloudflare JS challenges) cannot
+be beaten by headers, but *do* pass in a real browser. Pay the browser cost once,
+then move the whole corpus fetch back to the terminal:
+
+1. Open one page on the host in the browser and confirm the real content renders.
+2. Export the session cookies: `cdp('Network.getAllCookies')['cookies']`, keep the
+   host's entries, join them as `name=value; ...`.
+3. Reuse that Cookie header from curl/urllib against the site's API
+   (`/api.php?action=parse&prop=wikitext`, `/api/...`) and batch all pages locally.
+
+Notes:
+
+- Challenge cookies are short-lived and bound to the browser's UA/IP — do the batch
+  immediately after the handoff, not an hour later.
+- MediaWiki `list=allpages` returns at most 500 titles per call. Use `apcontinue` or
+  targeted `list=search`; the first response is not the whole wiki.
+- Validate the body, not the status: a challenge page is HTTP 200. Grep for the
+  expected content before trusting a batch.
+
 ## Vendor hosts that block curl
 
 Known-first-attempt routes, so no call is spent rediscovering them:
@@ -127,6 +148,10 @@ Known-first-attempt routes, so no call is spent rediscovering them:
   Metadata (title, authors, date, abstract, version) is at
   `export.arxiv.org/api/query?id_list=<id>` — use it to verify an id before fetching
   the page.
+- **Paradox wikis** (`vic3.paradoxwikis.com`, `hoi4.paradoxwikis.com`, ...) — a JS
+  challenge (`_fs_ch_*`) answers curl with HTTP 200 + an interstitial, and the
+  `api.php` is behind the same wall. Use the browser-cookie handoff above; once the
+  cookie is in hand the whole wiki is fetchable as wikitext in one batch.
 - **openai.com** — 403s curl outright, including the docs pages. A browser route is
   the only one; don't spend attempts on curl variants.
 - **Google Docs / Drive** — not a wall but the same trap: the `/edit` HTML is a JS

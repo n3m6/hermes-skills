@@ -26,8 +26,8 @@ go straight to the **Arctic Shift** mirror API and pull a bulk corpus from there
 - Gathering user feedback / sentiment / design debate at scale across subreddits
 - Any task needing Reddit posts or comments as a corpus for analysis
 
-Skip it for a single known thread you can cite directly — but note the front door is
-still blocked, so even one thread goes through the API (or `blocked-page-recovery`).
+For a single known thread, don't sweep: `/posts/ids?ids=<id>` gets the submission and
+`/comments/search?link_id=<id>` gets the replies (or use `blocked-page-recovery`).
 
 ## The Access Ladder
 
@@ -50,6 +50,7 @@ Base: `https://arctic-shift.photon-reddit.com/api` — all GET, return `{"data":
 
 | Endpoint | Purpose |
 |---|---|
+| `/posts/ids` | resolve known post ids (`?ids=a,b`) |
 | `/posts/search` | submissions |
 | `/comments/search` | comments |
 | `/subreddits/search` | sub metadata (`subreddit_prefix=`) |
@@ -57,6 +58,8 @@ Base: `https://arctic-shift.photon-reddit.com/api` — all GET, return `{"data":
 Params that matter:
 
 - `subreddit`, `author` — filters (single value).
+- `ids` — **`/posts/ids` only**, comma-separated post ids. This is how you resolve a post
+  from a thread URL; `ids` is not a valid param on `/posts/search` (it answers 400).
 - `query` — full-text on **posts** only.
 - `body` — full-text on **comments**. There is no `query`/`q`/`text` on comments; using
   the wrong name returns `400 Unknown query parameter: 'x'` (the error tells you the truth).
@@ -81,13 +84,18 @@ Error meanings:
 ## Procedure
 
 1. **Probe once** with a tiny request (`subreddit=...&limit=2`) to confirm the mirror is up.
-2. **Sweep posts by time window.** Page quarterly windows with `sort=desc&sort_type=created_utc`,
-   using the oldest `created_utc` seen as the next `before` cursor, ~3 pages per window.
-   Write each post to a JSONL immediately.
+2. **Sweep posts by time window, sized by post count.** Choose a window that holds roughly
+   200-300 posts, page with `sort=desc&sort_type=created_utc`, and use the oldest
+   `created_utc` seen as the next `before` cursor. Size it from the sub: a ~270k sub runs
+   ~200-560 posts a month, so monthly windows; a small sub takes quarters. A page of fewer
+   than `limit` posts means the window is exhausted. Write each post to a JSONL immediately.
 3. **Select threads, not posts.** Rank by `num_comments` and by design-keyword title match.
    Ranking by `score` returns memes, not arguments.
 4. **Pull comments** per selected thread with `link_id=<id>&limit=100`, paging with `before`.
    Comments are where the reasoning is; the submissions are mostly jokes and questions.
+   A bare `link_id` query can answer 422 on a very fresh or very large thread — add a narrow
+   `after`/`before` around the thread's own date. Zero comments on a post minutes old is a
+   real reading, not a fetch failure: check `created_utc` and `num_comments` first.
 5. **Analyse** (see `scripts/reddit_analyze.py`).
 
 ### Make every sweep resumable and budgeted
@@ -117,8 +125,30 @@ killed run never loses data. This is the difference between a corpus and a re-sc
   group; `for rx in THEMES.values(): re.compile(rx)` up front makes it fail cheaply.
 - Bucket comments by regex theme, then read the **highest-scored substantive** comment per
   theme — that is where the load-bearing argument is.
+- **Theme counts are candidate-selection, not evidence.** Buckets are multi-label and
+  keyword-matched, so one comment lands in four themes and incidental words ("war",
+  "economy") inflate a tally. Never report a bucket count as a finding or a share of
+  opinion; use counts to choose what to read, then cite the quote and its score.
 - Quote verbatim and keep the thread permalink; Reddit quotes are evidence and need provenance.
 - Separate **what the community says** from **your synthesis**. Label the synthesis.
+
+## Distilling into product feedback
+
+When the ask is "find complaints that help us build X", the deliverable is not a summary.
+
+- **One line for the complaint, then the design error underneath it.** The complaint names
+  a symptom ("the AI is bad"); the value is the mechanism ("the player cannot predict what
+  the AI will do, so every rival move reads as noise"). The second is what a design can act on.
+- **One verbatim quote, its score, and the thread permalink** per theme. Paraphrase loses
+  the wording that makes the complaint credible.
+- **Report the split, not the verdict.** Name the opposing camp with its own quote; the
+  loudest thread is not the community.
+- **Map each gem onto the product's own documents and decisions**, and say which are
+  already answered versus exposed. A gem the design already implements is a confirmation to
+  state once, not a finding to pad with.
+- **Open with scope and freshness**: posts swept, date range, threads and comments read,
+  and the target post's age and comment count. A two-hour-old post with zero replies is one
+  person's argument, not a consensus — saying so is part of the answer.
 
 ## Caveats to carry into any writeup
 

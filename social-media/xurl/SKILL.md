@@ -1,6 +1,6 @@
 ---
 name: xurl
-description: "X/Twitter via xurl CLI: raw post search, posting, DM, media."
+description: "X/Twitter: read quote chains, post, search, DM, media."
 version: 1.1.3
 author: xdevplatform + openclaw + Hermes Agent
 license: MIT
@@ -20,6 +20,7 @@ metadata:
 
 Use this skill for:
 - posting, replying, quoting, deleting posts
+- explaining a tweet and every post it quote-tweets, read-only, without auth (see the quote-chain section below)
 - searching for raw posts (actual post JSON with IDs you can engage with) and reading timelines/mentions
 - liking, reposting, bookmarking
 - following, unfollowing, blocking, muting
@@ -202,6 +203,32 @@ from the JSON response:
 ```bash
 xurl --app APP_NAME '/2/tweets/2057909493250539891?expansions=author_id,attachments.media_keys,referenced_tweets.id&tweet.fields=created_at,lang,public_metrics,context_annotations,entities,possibly_sensitive,conversation_id,in_reply_to_user_id,referenced_tweets,article'
 ```
+
+### Reading a quote chain (explaining a tweet and everything it quotes)
+
+Walking `referenced_tweets` hop by hop through the official API is painful. The
+public JSON mirror embeds each quoted post in the response, so one GET per hop
+resolves the whole chain with no auth and no app registration:
+
+```bash
+curl -s "https://api.fxtwitter.com/i/status/POST_ID"
+curl -s "https://api.fxtwitter.com/HANDLE/status/POST_ID"
+```
+
+Follow `tweet.quote.id` until it is absent (cap ~8 hops, dedupe IDs), keeping
+every hop in a workspace JSON file rather than answering from memory. Then
+explain newest → oldest. Full recipe, JSON shape, media handling and the
+fact-check discipline: `references/quote-chain-analysis.md`; run
+`scripts/walk_quote_chain.py <url>` to dump all hops at once.
+
+This path is **read-only** — no search, no writes. Install and auth `xurl` for
+those (see above); public post reading needs neither.
+
+**On `clawby` the `xurl` binary is not installed** — the frontmatter's `commands: [xurl]`
+prerequisite is unmet and `xurl auth status` exits 127. Start read-only work with
+`python3 <skill>/scripts/walk_quote_chain.py <url>` (verified working 2026-11-29; fxtwitter,
+no auth), and do not lead with the CLI. Posting, search and DMs stay unavailable until it is
+installed.
 
 ### Users, Timeline, Mentions
 

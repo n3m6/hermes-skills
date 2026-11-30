@@ -370,6 +370,7 @@ All commands return JSON. Parse with `jq` or read directly. Key fields:
 | `AUTHENTICATED (partial)` or "Token missing scopes" | New write capabilities (Drive write/delete, Docs create/edit) require re-authorization. `$GSETUP --revoke` then redo Steps 3-5 to grant the upgraded scopes. |
 | `HttpError 403: Access Not Configured` | API not enabled — user needs to enable it in Google Cloud Console |
 | `ModuleNotFoundError` | Run `$GSETUP --install-deps` |
+| `can't open file '/home/faraz/~/.hermes/…'` | The path was passed inside a quoted string, so bash never expanded `~`. Use `$HOME`/`$HERMES_HOME` (the `GSETUP`/`GAPI` vars above already do) — never a literal `~/` inside quotes or a Python string |
 | Advanced Protection blocks auth | Workspace admin must allowlist the OAuth client ID |
 
 ## Revoking Access

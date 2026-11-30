@@ -1,6 +1,6 @@
 ---
 name: wwx-shadow-wars
-description: "Use when working in the WWX: Shadow Wars repo."
+description: "Use for WWX design work or competitor game research."
 version: 1.2.0
 platforms: [linux, macos, windows]
 metadata:
@@ -37,7 +37,17 @@ coercion instruments and the completed inflation loop, and its ten questions
 New look-and-feel or competitor research notes belong in the Drive folder
 **Grand strategy competitor research** (`1HPPYDhY7QpZDnXaB-81xrCJNHRux0E08`),
 which also holds the Paradox, Victoria 3 and Espiocracy studies — not in the
-historical WWX folder.
+historical WWX folder. **A research round is not delivered until the report is a
+Google Doc in that folder plus a local markdown copy.** Chat plus a file under
+`~/tmp` is a transcript, not an artifact: create the Doc with the Docs API, then
+re-list the folder to verify it landed. Competitor reports are dated working
+notes, not design documents — they do not touch `docs/design/` or the register.
+
+**Competitor systems research** — "how does <shipped game> implement X", dev-diary
+mining, wiki mechanics, and the report shape the owner expects — has its own
+procedure: read `references/competitor-systems-research.md` before starting. It
+carries the Steam news API call, the wiki cookie handoff, the version-tag caveat
+and the report skeleton.
 
 Design documents are read with `read_file` and edited with python in
 `execute_code` (never write back `read_file` output: every line is prefixed `N|`).
@@ -96,9 +106,12 @@ content fingerprint `dd43c22a26b01d39`, century replay `d1d9c44386039266` (1200
 months, 66 commands), stored campaign `556ead8fc284dae2` (240 months, 45 decisions).**
 
 **Observed at the next pull (`1f10869`, economy-circulation work, W-155..W-158 /
-W-177..W-179) and not yet re-measured:** the crate set is **eight**, not seven -
-`crates/econ-harness` (the economy harness: scenario catalogue, sweeps, invariants,
-traces, monetary explorer) now sits alongside the seven in the table below; the
+W-177..W-179) and re-measured 2026-11-27 at `dea8d205`:** the crate set is **eleven
+workspace members**, not seven — `crates/{ai,content,core,projection,protocol,session,cli,
+server}`, `crates/econ-harness`, `crates/screen-fixtures` and `tools/mapbuild`. `crates/ai`
+(the opponent policy/beliefs, competence gate) and `crates/screen-fixtures` arrived after
+this table was written; `crates/econ-harness` (the economy harness: scenario catalogue,
+sweeps, invariants, traces, monetary explorer) sits alongside the rest in the table below; the
 monetary circuit moved to `crates/core/src/systems/economy/circuit/` and split into
 fiscal/foreign/investment/external/payment; `content/economy/`, `content/provenance/`,
 an in-repo economy verification skill under `.agents/skills/`, and a large
@@ -123,6 +136,17 @@ designing on a false premise. **The 2026-11-20 rulings are settled**: Option B
 consent-based tier-3 concession distinct from W-128. The phased plan is
 `docs/alignment-ladder-build-plan-2026-11-20.md`; read it before proposing a
 variant, and do not re-open the rulings.
+**For any "how is politics implemented?", "what politics exists?" or "what is
+missing to build X in politics?" question, read `references/politics-code-map.md`
+first** - it carries the organisation/state-politics schema, the legitimacy /
+support / cohesion terms, the election and deposition paths, the phase order, and
+the verified list of what is absent (clout, approval, stance matrix, law
+enactment, movements, agitators, lobbies, acceptance). Re-deriving that costs
+fifteen greps and invites quoting the §5.13 design data model as if it were code.
+The six-phase adoption plan for that gap — clout, approval, stances, statutes,
+movements, acceptance, franchise, lobbies — is `docs/politics-model-adoption-plan.md`.
+Its five owner rulings (2026-11-29) are binding and its Phase 0 records them in the
+design sections and the register; read it before proposing any politics build.
 Schema constants — read them from the code, never from the register and never
 from this file (both lag by many versions): truth in `crates/core/src/sim.rs`
 (written into the state hash), view in `crates/projection/src/view.rs`, protocol
@@ -202,11 +226,16 @@ crates/cli         wwx-cli        the ONLY crate that does IO: validate, autopla
                                   replay, hash, view
 crates/server      wwx-server     the host: handshake/refusals/projections/advances
                                   over line-delimited JSON
+crates/ai                         the opponent AI: policy, beliefs, the competence gate.
+crates/screen-fixtures            golden screen captures for the projection tests.
 crates/econ-harness               (added since this table was written) the economy
                                   harness: scenario catalogue, sweeps, invariants,
                                   traces, monetary explorer. Read its own manifest
                                   and `crates/core/tests/architecture.rs` for its
                                   position in the dependency graph.
+tools/mapbuild                    eleventh member, a tool not a crate: offline map build.
+                                  `sed -n '/\[workspace\]/,/^\[/p' Cargo.toml` is the
+                                  authority — this table lags the member list.
 apps/ui            renderer scaffold only (economy.ts); no browser client,
                                   projections only.
 ```
@@ -238,12 +267,18 @@ chat plus "want me to file these?" — no reply, no doc, so 27 months of observa
 transcript. Write the round doc (or append to the current action list) in the same turn as the
 verdict, then offer the follow-up.
 
-**Running a playtest from Hermes has four traps; all four cost a run (2026-10-26):**
+**The report shape the owner asks for:** a playthrough summary (seed, months played, strategy, final state); critical gameplay and balance issues sorted by severity with concrete month-numbered examples; usability and CLI-ergonomics friction (layout, information hierarchy, command structure, input flow); then a prioritized actionable QoL list, high impact and low effort first. Verdict first, evidence attached to every claim; label inference as inference.
+
+**Running a playtest from Hermes has six traps; all six cost a run:**
 1. **The iteration budget is 150 and one screen per `terminal` call eats it.** A full
    1→1965 playtest is ~2h and ~130 tool calls; the run was cut off mid-campaign by the
-   cap with the ending unshot. Write a driver script once (`repl.py send` into a tmux
-   pane, `digest.py` to read captures back) and run batches in background — one call per
-   batch, not per screen. Build first — but a **cold** `ci` build is ~7.5 min and the `edit`
+   cap with the ending unshot. Write a driver script once — `scripts/repl_driver.py` in
+   this skill is the tmux driver (`start`, `send`, `cap`, `snap`): it detects the prompt as
+   the last non-empty pane line matching `^\s*>\s*$` once that pane has been unchanged for
+   ~0.5 s, reads `tmux capture-pane -p -J -S -2000` and strips ANSI. Send a command with
+   `send-keys -l <text>` and a separate `Enter`; verify the detector on the first live
+   screen (the prompt is a bare `>`). Run batches in background — one call per batch,
+   not per screen. Build first — but a **cold** `ci` build is ~7.5 min and the `edit`
    tier caps at 600 s, so plain `python3 tools/job build -p wwx-cli` dies mid-link (exit 124).
    `build` parses only `--tier`, so `build --tier long --grant owner` is read as a package name
    and refused ("needs --grant owner"); the long path that works is
@@ -263,7 +298,9 @@ verdict, then offer the follow-up.
    `status: killed` for the python driver while the `wwx play` process inside tmux keeps
    running — 51 unattended minutes and 11 months in the 10-26 run, ended only when the
    owner said "stop the run". Kill the tmux pane/session, then verify with `ps` and
-   `tmux ls` that no game process remains.
+   `tmux ls` that no game process remains. `pkill -f <pattern>` matches the invoking
+   shell's own command line and kills the tool call itself — use a bracketed pattern
+   (`pkill -f '[t]arget/ci/wwx replay'`) or kill the PID.
 4. **Parse the LAST match in scrollback, not the first.** A driver that greps the first
    occurrence of a label in a captured pane silently reads an old month; that made one
    full CSV column untrustworthy and forced a disclaimer in the report.
@@ -272,11 +309,30 @@ verdict, then offer the follow-up.
    works: each blank line advances one month, screens print in order, and the capture is a
    file you can grep. Use it when the question is "what does the player see", and keep the
    PTY driver for runs where interrupts must be answered.
-6. **A pre-existing `target/debug/wwx` is usually stale against `content/`.** It refuses with
-   "economy/economy.json declares schema version N, this build understands N-1" — that is a
-   stale binary, not a content defect. Build through the door first
-   (`python3 tools/job build -p wwx-cli`, ~6 min in the ci profile); the fresh binary is
-   `target/ci/wwx`.
+6. **`target/debug/wwx` is not a playtest binary.** `make build` and `cargo build
+   --workspace` produce the dev profile; it is not merely slower, it is unusable for
+   interactive play — a 3-month replay exceeded 180 s and the opening screen had not
+   painted after 90 s. Build the `ci` profile at the current tip (`python3 tools/job run
+   --tier long --grant owner -- cargo build --profile ci -p wwx-cli`) and check freshness
+   before starting: a `target/ci/wwx` left from an earlier session will silently play the
+   older law. Compare its mtime with `git log -1 --format=%ct`, or rebuild; report which
+   revision the binary is. A pre-existing binary that refuses with "economy/economy.json
+   declares schema version N, this build understands N-1" is stale against `content/`, not
+   a content defect — build through the door first (`python3 tools/job build -p wwx-cli`,
+   ~6 min in the ci profile); the fresh binary is `target/ci/wwx`.
+
+**Quote a long run's ETA from measurement, never from the last chunk's rate.** Live `play`
+  ticks are superlinear too, and worse than replay: months 25→100 ran at ~18 s/month,
+  →190 at ~35 s/month, then the last 50 at ~170 s/month — 215 months took 3 h 40 m
+  (2026-11-27 12:22→16:02), and re-verifying that same recording with `wwx campaign` took
+  another 3 h 12 m (~48 s/month). At month 190 the ETA given was "~12-13 minutes"; the true
+  remainder was 2 h 25 m, and the gap cost the owner two extra "what's the latest" check-ins.
+  Derive the rate as elapsed wall clock ÷ months completed since the run *started*, say it is
+  drifting, and re-measure at every check-in. `--debug ai.jsonl` grows ~0.4 MB/month (~100 MB
+  over 240); there is no profiler to explain a slow tick — no `gdb`, and `perf`/`strace` cannot
+  attach here (`perf_event_paranoid`, `ptrace_scope`) — don't spend calls finding that out.
+  Background the long legs as `cmd > log 2>&1; rc=$?; echo EXIT=$rc; exit $rc`: all three
+  background jobs in this run used `| tail` and reported "exit code 0" whatever happened.
 
 ## Status
 
@@ -558,10 +614,25 @@ what the player reads, and it belongs in the commit message.
 - **The remote is `origin`, not the ssh alias.** `git remote -v` shows
   `git@github-wwx:promunb/wwx.git`; `git push github-wwx main` fails with "does not appear to
   be a git repository". Push with `git push origin main`.
+- **Pull with `git pull --ff-only`.** The clone normally carries no local commits and
+  another agent also pushes to `main`, so a fast-forward is the only safe update;
+  a merge commit would strand the owner's own pull. Report how far behind you were,
+  and that a fetch is not a pull.
 - **Never force-push, and never rewrite a commit already on `origin/main`.** The owner pulls
   this branch himself, so a rewritten tip strands him on a commit that no longer exists. Amend
   before the push or make a follow-up commit — a "let me fold that note in" amend after the push
   is the exact move that breaks it.
+- **A docs-only commit must bypass the pre-commit hook.** `.githooks/pre-commit` runs
+  `cargo fmt --all --check`, a workspace `cargo clippy --all-targets --locked -- -D warnings`,
+  and `tools/check_indexing.py --base HEAD` unconditionally; only the indexing check
+  path-scopes itself (it exits in ~0.3 s when no `.rs` line changed — it shells out to a
+  second clippy pass only when one did). On this tree fmt alone is ~50 s and clippy is
+  minutes, so a Markdown-only commit dies inside a 180 s foreground call and leaves the
+  index staged. Commit docs with `git commit --no-verify` and say so in the commit body.
+  When a job dies, read `.wwx-cache/jobs.tsv`: `exit 143` + `outcome=interrupted` means an
+  external SIGTERM (the tool timeout), while `exit 124` + `outcome=timeout` means the job's
+  own tier budget expired. Do not pipe the commit through `tail` — a pipe hides both the
+  hook output and the exit status.
 - **A rule change moves the hashes, so the docs move too**: `tests/replay/README.md`,
   `docs/status.md`, `docs/first-slice.md` and the W-item in `docs/design/00-open-questions.md`
   all carry measured numbers. Read them from the recorder's own output, never from memory.
@@ -661,7 +732,10 @@ load-bearing half.
    A **plan or implementation document** is not a design document: it lives
    directly in `docs/` and gets a row in `docs/index.md`'s plan table. It does
    not touch `docs/design/index.md`, `docs/design-docs.md` or `_provenance.json`,
-   and it changes no design tags or version stamp.
+   and it changes no design tags or version stamp. The owner expects a handoff
+   plan to be self-contained: another agent must be able to start from it
+   without the chat transcript. Use `references/implementation-plan-shape.md`
+   for the required sections and per-phase shape.
 5. **The set's version stamps are drifted** (docs sit at different `v1.x` and
    dates). Do not bump the whole set to write one new doc - that is a 20-file
    claim that every section was re-reviewed. Stamp the new doc at the newest
