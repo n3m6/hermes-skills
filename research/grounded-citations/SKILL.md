@@ -256,6 +256,45 @@ systems actually depend on the primitive in question, and which do not.
   first use costs a line; skipping it costs a whole follow-up turn that starts
   from zero.
 
+### Technical and Scientific Claims
+
+When the post asserts a result — an algorithm, a benchmark, a proof, a break —
+the verdict turns on provenance, not on how confident the poster sounds. Walk
+the claim to its weakest premise and score it there:
+
+- **Place the claim on the ladder before weighing it:** vendor announcement →
+  preprint → peer-reviewed → independently replicated → proven against a public
+  challenge. Name the rung in the first line. A vendor's own scope disclaimer
+  ("does not affect deployed standards") outranks every speedup figure in the
+  same release.
+- **Formal verification proves the implication, not the premise.** A Lean or
+  Coq-checked theorem conditional on an unreviewed result establishes only that
+  the authors derived their corollary correctly. Find the imported axiom and
+  check *that*; a chain of machine-checked lemmas routinely sits on one
+  unchecked assumption carrying the entire claim.
+- **Convert asymptotic claims to a number at the deployed parameter size.**
+  O(·), "subexponential", and p^o(1) say nothing until evaluated where the
+  system actually runs. A result can be worse than the best existing attack at
+  every deployed size and still be a real asymptotic advance — a galactic
+  algorithm. Compute the cost at the deployed size and locate the crossover
+  instead of repeating the headline.
+- **Sort a cryptanalysis claim by what it actually broke:** implementation bug
+  → reduced rounds → benchmark or challenge instance → retired or never-deployed
+  scheme → deployed system at full parameters. Only the last is a security
+  event. Saying which rung it occupies *is* the answer to "is this bad".
+
+Fresh primary artifacts have no secondary coverage yet, and a summarizer asked
+about one will often deny it exists. For anything hours or days old, go to the
+artifact itself — repo, preprint, commit log — and date it from the commit, not
+from the post's "just published".
+
+When the ask is "what does this mean / what are the implications" rather than
+"is it true", deliver the implications brief, not the audit: verdict first,
+then what the artifact actually is, then the parts the poster underplays, then
+consequences by category, who gains and loses, and what would change the
+picture. Full method, sorting tables and the report skeleton:
+`references/technical-claim-triage.md`.
+
 ### Inferring an Undisclosed Result
 
 When the claim is credible but its content is withheld — a lab confirms work, a

@@ -217,9 +217,26 @@ curl -s "https://api.vxtwitter.com/HANDLE/status/POST_ID"    # fallback
 
 Read `tweet.text` (full text — no "Show more" truncation), `created_at`,
 `replies` / `retweets` / `likes`, `author.screen_name`, and `media.all[].url`.
-A root post may come back with `conversation_id: null`; replies and self-thread
-continuations are separate post IDs, found with `xurl search "from:HANDLE"` or
-a web search on the root URL, which surfaces sibling post URLs with their text.
+
+**Walking a thread.** A reply (including a self-thread continuation) carries
+`replying_to` and `replying_to_status`. Walk that parent id one GET per hop
+until `replying_to_status` is null and you have the thread root, then read
+forward via `xurl search "from:HANDLE"` or a web search on the root URL. Note
+that this is a *different edge* from `tweet.quote.id`: a thread continuation
+has `replying_to_status` set and no `quote`, so following only the quote chain
+starts you in the middle of a thread and silently drops the opening claim.
+Most "here is the real source" posts are replies, not roots.
+
+**Resolve shorteners before extracting.** `t.co`, `cfl.re`, `bit.ly` and vendor
+redirects hide the primary document:
+
+```bash
+curl -sIL "https://cfl.re/49fhK3H" | grep -iE '^(HTTP|location)'
+```
+
+Follow the chain to the real URL, then fetch that page — extracting the
+shortener yields a redirect stub, and quoting it as the source is a fabricated
+citation.
 
 **Pull every image.** Self-threads attach their evidence as screenshots. Append
 `?name=orig` to each `media.all[].url` for the full-resolution file and pass it
