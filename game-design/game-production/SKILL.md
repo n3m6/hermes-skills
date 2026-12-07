@@ -28,8 +28,9 @@ always-on rules; the depth behind it is in the support files.
 - **Go-to-market (Mode C)** — wishlists, Steam page, demo, Next Fest, creator
   outreach, publisher or crowdfunding decisions, launch-window sequencing.
 
-Not for: measuring other people's games (that is `product-teardown`, whose own
-game-market-metrics reference carries the endpoint procedure), or checking a stale
+Not for: measuring other people's games, or researching how a shipped system works
+(that is `product-teardown` — `game-market-metrics` carries the store endpoints,
+`shipped-game-system-research` the mechanics / dev-intent / community method), or checking a stale
 factual claim (`grounded-citations`).
 
 ## House rules — all three modes

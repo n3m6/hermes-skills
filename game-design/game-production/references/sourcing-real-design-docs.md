@@ -10,9 +10,12 @@ Three artifact types, each teaching something different:
 
 ## Known-good artifacts
 
-- **gamedeveloper.com** (ex-Gamasutra) is server-rendered, fetchable under curl,
-  and has no bot wall — the best free source of *developer-stated* design
-  reasoning in this genre. Two artifact classes:
+- **gamedeveloper.com** (ex-Gamasutra) has a curl-friendly *search* page and no bot
+  wall, and is the best free source of *developer-stated* design reasoning in this
+  genre — but article bodies are not reliably server-rendered. A curl fetch can
+  return 200 and ~500 KB of chrome with zero article text; verify the body landed
+  before reading, and render the page in the browser when it did not (recipe below).
+  Two artifact classes:
   - **Design-doc excerpts**: Jon Shafer's published section of the *At the Gates*
     design doc — a real doc section structured phase x activity (Turn 1,
     Turns 2-6, Turns 7-12; under each: Exploration, Economics, Military,
@@ -77,6 +80,12 @@ curl -sS -A "$UA" -o p1.html "https://www.gamedeveloper.com/search?q=<topic>&ter
 #    A stdlib html.parser.HTMLParser that emits newlines on block tags is enough;
 #    no third-party HTML parser is required.
 #    JSON-LD is present but carries NO articleBody field — do not rely on it.
+
+If `data-testid="article-base-body"` is absent, or the extracted text contains no
+body paragraphs, the page is client-rendered: open it with `browser_exec`, wait for
+load, and read `document.querySelector('article,main').innerText`. JSON-LD still
+gives clean metadata (headline, author, datePublished/dateModified,
+isAccessibleForFree) for the citation.
 ```
 
 **Two-tier reading (do not skip).** Index *all* results and filter by keyword
@@ -96,10 +105,11 @@ system) vs journalist summary vs SEO listicle. Say which tier each claim sits in
   The tail is the cheapest signal that the extractor is wrong.
 - **`web_extract` is search-only and cannot fetch a URL's content.** Go
   straight to curl; do not burn a call discovering this again.
-- **Do not treat the automation browser as the way past a bot wall.** Paradox's
-  forum returns an image CAPTCHA and Cloudflare-protected wikis return the same
-  managed-challenge interstitial to curl and to the browser alike. Route to the
-  archive or the platform API instead of escalating.
+- **Distinguish a bot wall from a render wall.** A CAPTCHA or Cloudflare
+  managed-challenge interstitial is not solved by the automation browser — Paradox's
+  forum and Cloudflare-protected wikis serve it to curl and browser alike, so route to
+  the archive or the platform API. A 200 shell with no body is the opposite case: the
+  browser is the fix, and refusing to use it there loses the article for no reason.
 - **A Wayback `404` means "not archived at that exact URL", not "gone".**
   Enumerate alternate page titles with the CDX prefix wildcard before giving
   up. A `429` from the availability API means "unknown", not "no snapshot".

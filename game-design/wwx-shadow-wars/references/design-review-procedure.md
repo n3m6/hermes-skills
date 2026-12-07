@@ -1,8 +1,8 @@
 # Design review against the build (procedure)
 
 Use when the owner asks for a game-design review, an appeal analysis, a
-"what is working / not working / what should I improve" answer, or an options
-paper about a system. The design docs are only half the evidence: the review must
+"what is working / not working / what should I improve" answer, an options paper
+about a system, or supplies feature notes and asks for design ideas. The design docs are only half the evidence: the review must
 distinguish **designed**, **built**, and **passes its own acceptance axes**, or it
 will praise systems the build does not have.
 
@@ -79,6 +79,40 @@ Before writing it, ask 3–5 scope questions that would change the phase structu
 the recommended option first. The owner answers in bulk; the plan must follow the answers,
 not re-open them. Store the plan in `docs/` and commit it with a `docs:` prefix; the owner
 expects a pushed document, not a chat-only answer.
+
+## Proposing a new system from feature notes
+
+When the owner supplies feature notes and asks for ideas, the deliverable is a
+design argument that docks into the settled design, not a feature list.
+
+1. **Read the owning section, its code map and the register first.** Name which
+   existing section owns each adjacent mechanism and what the new layer does NOT
+   replace. A proposal that re-opens a settled ruling is rejected on sight.
+2. **Map every note onto an existing substrate.** The mechanic is the smallest
+   change to fields the build already has (`senior`, `tier`, `Relationship`,
+   legitimacy, beliefs, budget lines). If a note needs a new economy, a second
+   loyalty model, a second clock or a new resource, the proposal is wrong — say so
+   rather than inventing the substrate.
+3. **Name the failure shape the proposal must avoid.** "A stored cohesion meter
+   will drift from the members it summarises"; "a crisis minigame with its own
+   meters duplicates the diplomacy it is meant to serve". The owner accepts real
+   complexity for systems he judges genre-necessary, but not a second scoreboard.
+4. **Present numbered decisions, each with a recommended default.** He answers in
+   bulk ("1-3 and 5-7 I like"). Make each item a ruling that changes code, keep
+   the block small, and put the recommendation inline — not in a closing summary.
+5. **When he questions one item, verify the system fact in the code before
+   defending it.** He may use a different term (world tick vs operation clock) or
+   remember an older build. Cite the file that proves the distinction, then revise
+   the mechanism, not the goal. The correction is the useful part.
+6. **Write the approved set into the owning design section, not a chat-only note.**
+   Owner-approved items become `[DECIDED]` with a date; everything else stays
+   `[PROPOSED]`. Six approvals out of seven is not approval of the seventh — leave
+   it `[PROPOSED]`/`[OPEN]` and mirror it into the register. Never write "Ruling"
+   for an item he did not answer.
+7. **Keep the build order honest.** Separate what can be built now from what is
+   gated by an unbuilt milestone (a crisis by the military step, arms control by
+   the technology/nuclear steps). A design that assumes an unbuilt gate is a plan
+   wearing a design's clothes.
 
 ## Pitfalls
 

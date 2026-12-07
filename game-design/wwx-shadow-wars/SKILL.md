@@ -36,18 +36,33 @@ coercion instruments and the completed inflation loop, and its ten questions
 
 New look-and-feel or competitor research notes belong in the Drive folder
 **Grand strategy competitor research** (`1HPPYDhY7QpZDnXaB-81xrCJNHRux0E08`),
-which also holds the Paradox, Victoria 3 and Espiocracy studies — not in the
-historical WWX folder. **A research round is not delivered until the report is a
+which also holds the Paradox, Victoria 3, Espiocracy, late-game and Millennium Dawn
+studies — not in the historical WWX folder. Check that folder's titles before
+designing an influence pool, an autonomy ladder, an international institution, or a
+persistent covert-knowledge accumulator: the mechanism audit may already be there,
+and re-deriving one costs a full research round. **A research round is not delivered until the report is a
 Google Doc in that folder plus a local markdown copy.** Chat plus a file under
-`~/tmp` is a transcript, not an artifact: create the Doc with the Docs API, then
-re-list the folder to verify it landed. Competitor reports are dated working
-notes, not design documents — they do not touch `docs/design/` or the register.
+`~/tmp` is a transcript, not an artifact: convert the markdown into a Google Doc
+in that folder, then re-list the folder and read the doc back to verify it
+landed. The working conversion call, and the `drive upload --mime-type` form that
+is refused, are in `references/competitor-systems-research.md` §3. Competitor reports are dated working
+notes, not design documents — they do not touch `docs/design/` or the register. A note
+written before the owner has ruled opens with an explicit status line (analysis only; no
+register items, no design edits), numbers its open questions, and puts a recommended
+default inline for each — he answers those as a block. Never assign W-ids or write
+"Ruling:" in it.
 
 **Competitor systems research** — "how does <shipped game> implement X", dev-diary
 mining, wiki mechanics, and the report shape the owner expects — has its own
 procedure: read `references/competitor-systems-research.md` before starting. It
 carries the Steam news API call, the wiki cookie handoff, the version-tag caveat
 and the report skeleton.
+
+**Late-game design** has its own reference: `references/late-game-design.md`
+carries the shipped-game mechanisms (crisis clocks, sprawl costs, bloc layers,
+dominance exits, coalition legibility), the three failure modes, and the WWX
+mapping. Read it before any pacing, endgame or victory-condition discussion so
+the audit is not re-derived from scratch.
 
 Design documents are read with `read_file` and edited with python in
 `execute_code` (never write back `read_file` output: every line is prefixed `N|`).
@@ -259,7 +274,8 @@ for the register, the generated pin block for versions.
 
 **Docs in the repo** (`docs/`): index, house-rules, architecture, determinism,
 conventions, design-docs (maps the Drive set), content-pipeline, build-and-test,
-protocol, glossary, decisions, first-slice, status + `AGENTS.template.md`; `docs/design/` (19 design documents, 290k chars, imported at design v1.8); plus a
+protocol, glossary, decisions, first-slice, status + `AGENTS.template.md`; `docs/design/` (20 design documents: the 19 imported at design v1.8 plus 09a,
+authored in-repo); plus a
 per-crate `AGENTS.md` and a root router `AGENTS.md`. House style copied from
 `~/repos/starpath`.
 
@@ -358,9 +374,10 @@ verdict, then offer the follow-up.
 
 ## Status
 
-All seventeen sections (00-16) are drafted and the set is well past v1.7 — the
-version stamp in line 2 of each document is the only count that matters, and
-stamping them ALL when the set is bumped is mandatory or the set drifts. The
+All twenty sections are drafted: `00-18` plus `09a` (blocs and crises), which was
+authored in-repo. The version stamp in line 2 of each document is the only count
+that matters, and stamping them ALL when the set is bumped is mandatory or the set
+drifts. The
 register's pending count is likewise a moving number: read it with
 `python3 tools/evidence.py questions` and never quote a count from this skill (a
 stale copy of this file has said 55 where the tool said 69). The doc set is a
@@ -644,17 +661,24 @@ what the player reads, and it belongs in the commit message.
   this branch himself, so a rewritten tip strands him on a commit that no longer exists. Amend
   before the push or make a follow-up commit — a "let me fold that note in" amend after the push
   is the exact move that breaks it.
-- **A docs-only commit must bypass the pre-commit hook.** `.githooks/pre-commit` runs
-  `cargo fmt --all --check`, a workspace `cargo clippy --all-targets --locked -- -D warnings`,
-  and `tools/check_indexing.py --base HEAD` unconditionally; only the indexing check
-  path-scopes itself (it exits in ~0.3 s when no `.rs` line changed — it shells out to a
-  second clippy pass only when one did). On this tree fmt alone is ~50 s and clippy is
-  minutes, so a Markdown-only commit dies inside a 180 s foreground call and leaves the
-  index staged. Commit docs with `git commit --no-verify` and say so in the commit body.
-  When a job dies, read `.wwx-cache/jobs.tsv`: `exit 143` + `outcome=interrupted` means an
-  external SIGTERM (the tool timeout), while `exit 124` + `outcome=timeout` means the job's
-  own tier budget expired. Do not pipe the commit through `tail` — a pipe hides both the
-  hook output and the exit status.
+- **A clean `git status` at the start is not a lock on the tree.** Another agent
+  shares this clone: a file you never touched can appear modified mid-session.
+  Stage explicit paths only — never `git add -A` or `git commit -a` — re-check
+  `git status --short` before the commit, and leave the unrelated change
+  uncommitted and named in the reply.
+- **A docs-only commit no longer needs `--no-verify`.** `.githooks/pre-commit` is
+  path-guarded (since `e68f89b0`): if the staged diff has no `*.rs`, `Cargo.toml`,
+  `Cargo.lock`, `clippy.toml` or `rust-toolchain.toml` it prints one skip line and exits in
+  ~0.02 s; a merge commit is always checked; a `git diff` error falls through to running the
+  checks. Only a Rust-touching commit pays fmt (~50 s) + `check_comments.py` + the workspace
+  clippy via `tools/job run` (minutes). So **never blanket `--no-verify`** — unnecessary for
+  prose, dangerous for code, and the old "docs commits must bypass the hook" advice is dead.
+  **Name a dead gate step from evidence, not from memory.** When a commit or gate call dies,
+  read `.wwx-cache/jobs.tsv`: `exit 143` + `outcome=interrupted` = external SIGTERM (the
+  180 s tool timeout), `exit 124` + `outcome=timeout` = the job's own tier budget. On 11-29 I
+  told the owner "the indexing check timed out" when indexing had short-circuited in 0.34 s
+  and clippy was the SIGTERM'd process; he had to ask twice to get the real step. Do not pipe
+  the commit through `tail` — a pipe hides both the hook output and the exit status.
 - **A rule change moves the hashes, so the docs move too**: `tests/replay/README.md`,
   `docs/status.md`, `docs/first-slice.md` and the W-item in `docs/design/00-open-questions.md`
   all carry measured numbers. Read them from the recorder's own output, never from memory.
@@ -750,7 +774,12 @@ load-bearing half.
    `docs/design/index.md` (section index AND the `STATUS: ALL N SECTIONS` count),
    in `docs/design-docs.md` (a row; the id column takes `— (authored in-repo)`
    because it has no Drive source), and in the `docs/index.md` "all N documents"
-   row. Do **not** add a `_provenance.json` entry: that file maps Drive ids only.
+   row. The counts differ: sections are `00-18` plus `09a` = 20, while
+   `docs/index.md` counts the master index too = 21 documents. Update the status
+   SENTENCE, not just its digits — "ALL NINETEEN SECTIONS DRAFTED (v1.2)" must not
+   become "ALL TWENTY ... (v1.2)" when the twentieth was added later; say which
+   section was added and at which version. Do **not** add a `_provenance.json` entry:
+   that file maps Drive ids only.
    A **plan or implementation document** is not a design document: it lives
    directly in `docs/` and gets a row in `docs/index.md`'s plan table. It does
    not touch `docs/design/index.md`, `docs/design-docs.md` or `_provenance.json`,
@@ -1012,7 +1041,7 @@ version explicitly in the doc so it cannot creep back.
 ## The open-item register (v1.2 — read this before citing any item id)
 
 `00 - Open Questions` is the register and the single source of truth for what is
-UNRESOLVED. It uses **opaque, permanent ids `W-001`…`W-063`**, assigned by
+UNRESOLVED. It uses **opaque, permanent ids `W-001` upward**, assigned by
 appending only — never reused, renumbered or sorted into place.
 
 - **The old `Q-nn` ids are DEAD.** They were assigned in elicitation order while
@@ -1030,7 +1059,7 @@ and add the id to that section's index block. Never restate status outside 00.
 
 ## Technique that works here
 
-A full-set review (all 19 docs) found the highest-value defects were NOT missing
+A full-set review (all 20 docs) found the highest-value defects were NOT missing
 design — they were **drift between the register and the sections**: decisions
 recorded closed in one place and still shown open in another, and cross-refs to
 sections that had moved. Mechanical checks that paid off, in order:
@@ -1051,7 +1080,9 @@ should I improve"), follow `references/design-review-procedure.md`. It carries t
 build-and-probe sequence, the playable-surface rule, and the rule that another
 agent's diagnosis is a hypothesis until the write site has been grepped. For a
 **phased build plan** after an option is chosen, the same reference carries the
-plan shape, the version/evidence ledger and the pre-plan question set.
+plan shape, the version/evidence ledger and the pre-plan question set. It also
+carries **Proposing a new system from feature notes** — read that section before
+answering a "give me your ideas" request.
 
 ## Ruling log (do not re-litigate these)
 
@@ -1209,6 +1240,10 @@ flipped, register entries moved to the closed history.
   can coexist with failing acceptance axes (`docs/economy-evidence.md` has an explicit
   Pass/Fail/unmeasured table). Say which axes fail; never call a milestone finished
   because its implementation landed.
+- **A `[DECIDED]` threshold in the design may have no reader in the build.** Before
+  counting a victory rule as measured or tuning its arithmetic, grep for the check: the
+  live ending can still be an earlier provisional one. Say "designed, not measured" and
+  name what you searched — a `[DECIDED]` tag is not an implementation receipt.
 - **`content/balance/balance.json`'s `$comment` is an append-only rationale log,
   not a description of the current numbers.** It still explains the superseded
   60/26/14 grievance split while `values` carries W-157's 45/20/10/25, and it

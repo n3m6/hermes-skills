@@ -79,7 +79,11 @@ Comment object fields:
 
 - No score sorting anywhere. Approximate "top" by sweeping windows then sorting locally.
 - `limit` caps at 100; paginate with `before` = oldest timestamp already seen.
-- It is a community-run mirror: keep ~0.3-1.5s between requests and back off on 429.
+- It is a community-run mirror: keep **≥2 s** between requests. A subreddit-history sweep
+  (6+ windows in a row) will 429 anyway — treat 429 as "coarsen the window", never as
+  "retry the same query". A 12-05 sweep spent ~10 calls cycling 422/429/502; the fix is one
+  request at a time, a wider window, and stopping to write up the corpus already on disk
+  rather than re-firing.
 - Data can lag a few days at the far edge; treat the newest day as provisional.
 - Volume calibration: a ~270k-sub runs ~200-560 posts a month, so monthly windows (and
   ~6-10 pages per quarter). Size windows by observed post count, not by calendar.

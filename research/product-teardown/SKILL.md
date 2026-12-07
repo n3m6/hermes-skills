@@ -1,6 +1,6 @@
 ---
 name: product-teardown
-description: "Teardown products; verify people and outreach are legit."
+description: "Teardown products and games; verify people and outreach."
 version: 1.2.0
 author: Hermes Agent (curator)
 license: MIT
@@ -17,37 +17,70 @@ Core value this serves: report shipped reality vs marketing claims, and never bl
 
 ## When to use
 - "Explain this product to me" / "get familiar with <site>"
+- "How does <system> work in <shipped game>" / "is it any good" / "what do players think of it"
 - Competitor analysis, diligence, partnership vetting
 - Vetting a person, profile, recruiter or seller — "is this account legit"
 - Grounding any writing about a product in evidence (before GTM work, reviews, comparisons)
 
-## Legitimacy triage (inbound outreach: recruiter, VC, "we saw your GitHub")
+## Vetting a person, account or inbound outreach
 
-The domain, not the profile, is the first check — a profile takes an hour to build, a
-domain leaves a registration trail. Full playbook:
+The deliverable is a decision, not a dossier: is this recruiter/account legit, can I
+trust this profile, is this DM a scam. The domain, not the profile, is the first check —
+a profile takes an hour to build, a domain leaves a registration trail. Full playbook
+(walled-profile recon, activity-id decoder, employer corroboration):
 `references/person-and-account-vetting.md`.
 
-1. **WHOIS the sender's domain before reading the message twice.** Creation date first: a
-   firm claiming years of history on a domain registered weeks ago is a lure, and a
-   one-year registration is a burner. `.fi` → Traficom; otherwise RDAP over curl (`curl -s https://rdap.org/domain/<d>`). **There is no `whois` binary on this box** — a bare `whois` call is a dead call, not a check.
+1. **Domain before profile.** Creation date first: a firm claiming years of history on a
+   domain registered weeks ago is a lure, and a one-year registration is a burner. `.fi` →
+   Traficom; otherwise RDAP over curl (`curl -s https://rdap.org/domain/<d>`). **There is
+   no `whois` binary on this box** — a bare `whois` call is a dead call, not a check.
 2. **Registrant vs brand.** Free-Gmail tech contact, a fabricated street/ZIP (country
    mismatch, wrong digit count in the company number), a registrar parking page, or a
-   domain that 301s to the real firm's `.com` — all disqualifying. That is impersonation.
+   domain that 301s to the real firm's `.com` — all disqualifying; that is impersonation.
 3. **Mail auth is decorative**: SPF pass on a shared host, `_dmarc p=none`, no DKIM. A
    passing SPF on a Hostinger plan means nothing; say so instead of quoting it as evidence.
-4. **Borrowed credibility**: recognizable names in CC, personal Gmails, no named sender,
-   no signature, no requisition. That CC list harvests bounces, not endorsements.
+4. **Borrowed credibility is a bounce harvest**: recognizable names in CC, personal
+   Gmails, no named sender, no signature, no requisition.
 5. **The payload comes after engagement** — fake "meeting app" installers, take-home repos
-   with a postinstall script, "audit" repos with a wallet drainer. Advice: don't install
-   their app, don't run their repo, don't connect a wallet, don't paste anything in Terminal.
-6. **Report verdict-first**: the hard evidence, then what could NOT be verified. A real
-   person whose message matches their public work IS a legitimate outcome — say "legit"
-   when it is, and reserve "could not confirm" for the genuinely thin case.
+   with a postinstall script, "audit" repos with a wallet drainer. Don't install their app,
+   don't run their repo, don't connect a wallet, don't paste anything in Terminal.
+6. **Separate three questions that fail independently**: identity (a real person),
+   affiliation (works where claimed), intent (is the approach a scam). A real person's
+   identity can be cloned into a fake account; a real employee can be a fraudster; a fake
+   account can be doing no harm. Say which one you are answering.
+7. **Line 1 is the verdict**, on a four-level ladder: `Legit` / `Likely legit` / `Cannot
+   verify` / `Likely fake`. "Cannot verify" is a real and common verdict — an unverifiable
+   account is not a fake one, and calling it fake without evidence is as dishonest as
+   vouching. Then a **verified / could-not-verify split**, then **ranked green/yellow/red
+   flags each with its mechanism**, not just the label — green: mutuals they actually know,
+   a dated history that tracks independently verifiable events, one consistent photo;
+   yellow: thin network for the claimed seniority, no footprint off the platform, employer
+   unconfirmable anywhere, a headline that reads like a job description; red: a photo
+   reused from stock or another person, impossible dates or companies that do not exist,
+   several near-identical accounts, a new account claiming a long career.
+8. **Never upgrade a verdict because the posts look real** — fake personas repost genuine
+   industry news precisely because it looks checkable. A locked-down profile is a blocker,
+   not a tell; don't burn calls on a proxy ladder for a walled profile (one archive attempt,
+   then ask the logged-in user for a screenshot); do the searching yourself; state the
+   timestamp of the evidence. Harvest the search-index card first (exact profile URL,
+   `"Full Name" <platform>`), date the account from its own activity ids, corroborate the
+   employer against team pages, newsroom releases, award and speaker lists and B2B contact
+   databases, and test the **name** separately from the **profile**.
+9. **Red in the message regardless of profile quality**: investment or crypto "signals", a
+   job offer requiring the user to buy equipment or forward funds, pressure to move to
+   WhatsApp/Telegram, ID/passport/selfie requests, romance framing, urgency plus secrecy,
+   any "verification" link that needs a login.
+10. **Close with 3–5 checks the user can run from inside their logged-in session**, and ask
+    for the message text or a screenshot — wording is the fastest intent signal, and a
+    screenshot hands over fields guest access cannot fetch. Score network size against the
+    claimed role, not a universal number; report sibling accounts under the same name as
+    context, not conviction.
 
 ### Drafting the reply
 
-- The draft is the deliverable: **≤60 words, one question**, no preamble, no explaining the
-  draft. He asked twice in one thread for shorter and for "without the 20 minutes".
+The draft is the deliverable: **≤60 words, one question**, no preamble, no explaining the
+draft. He asked twice in one thread for shorter and for "without the 20 minutes".
+
 - **Never commit his time or availability** ("happy to jump on a 20-min call"). He sets
   that; draft the ask without it.
 - When vetting is inconclusive, ask the one question that discriminates (which company,
@@ -113,6 +146,29 @@ operational home, with the runnable sweeper scripts, is the `reddit-mining` skil
   estimate. A store page's feature list is a claim until the title ships; the
   dev-diary corpus is where admitted weaknesses live.
 
+### How a shipped game's system actually works
+
+A different question from the market numbers: "how does diplomacy/economy/combat work in <game>, and
+is it any good". Answer from three independent strata and never cross-grade them — mechanics from the
+wiki and patch notes, intent from developer diaries, sentiment from community threads. Method,
+version-pinning traps, the dev-diary/Steam-mirror route and the report shape:
+[references/shipped-game-system-research.md](references/shipped-game-system-research.md).
+
+The rules that decide the report:
+
+- **Pin two versions.** The page banner dates the page, not the game; the live patch comes from the
+  wiki front page's latest-news block or the dev-diary index's hotfix rows. A wiki two patches behind
+  can describe a model that no longer ships, so name which numbers are page-version and which current.
+- **Cite both sides of a wiki self-contradiction** (prose vs modifier table) instead of picking the
+  cleaner number, and date every intent claim to its diary — a diary describes the patch it shipped with.
+- **Sample sentiment by era** (original, rework, last year) and name the opposing camp; the loudest
+  thread is not consensus. Note DLC gating, or you describe a game the base-game buyer does not have.
+- **"Best in class" is relative to a weak comparison class** in 4X/grand strategy — say what it is
+  before calling a system good.
+
+For design work the bottom line is the lesson, delivered as competitor systems research. Launch
+planning is `game-production`; the mechanics/intent/community report stays here.
+
 ## The competitor-study deliverable (analysis + lessons, never in their repo)
 
 When the target competes with a product the user owns, the deliverable is TWO
@@ -152,49 +208,6 @@ Rules that hold for every one of these:
 - **Delivery mechanics are scripted**: [scripts/gdocs_report.py](scripts/gdocs_report.py)
   turns a markdown-ish file into a styled native Doc (skipping the manual heading
   styling and folder-move dance each time).
-
-## Vetting a person or account (identity diligence)
-
-Same discipline applied to a person: "is this recruiter/account legit", "can I trust
-this profile", a forwarded suspicious DM, or an account presented as evidence of a
-business relationship. The deliverable is a decision, not a dossier.
-
-- **Line 1 is the verdict**: `Legit` / `Likely legit` / `Cannot verify` / `Likely
-  fake`. "Cannot verify" is a real and common verdict — an unverifiable account is
-  not a fake one, and calling it fake without evidence is as dishonest as vouching.
-- Then a **verified / could-not-verify split**, **ranked flags** (green/yellow/red)
-  each with the mechanism, not just the label — green: mutuals they actually know,
-  a dated history that tracks independently verifiable events, one consistent photo;
-  yellow: thin network for the claimed seniority, no footprint off the platform,
-  employer unconfirmable anywhere, a headline that reads like a job description;
-  red: a photo reused from stock or another person, impossible dates or companies
-  that do not exist, several near-identical accounts, a new account claiming a long
-  career. Then 3–5 checks the user can run from inside their logged-in session, and
-  a request for the message text or a screenshot (wording is the fastest intent
-  signal, and a screenshot hands over fields guest access cannot fetch).
-- **Separate three questions that fail independently**: identity (a real person),
-  affiliation (works where claimed), intent (is the approach a scam). A real
-  person's identity can be cloned into a fake account; a real employee can be a
-  fraudster; a fake account can be doing no harm. Say which one you are answering.
-- Harvest the search-index card first (exact profile URL; `"Full Name" <platform>`),
-  date the account from its own activity ids, corroborate the employer against team
-  pages, newsroom releases, award and speaker lists and B2B contact databases, and
-  test the **name** separately from the **profile** — a real name does not prove
-  this profile belongs to it.
-- Score network size against the claimed role, not a universal number; report
-  sibling accounts under the same name as context, not conviction.
-- **Never upgrade a verdict because the posts look real** — fake personas repost
-  genuine industry news precisely because it looks checkable. Don't read a
-  locked-down profile as concealment (it is a blocker, not a tell); don't burn calls
-  on a proxy ladder for a walled profile (one archive attempt, then ask the
-  logged-in user for a screenshot); do the searching yourself; state the timestamp
-  of the evidence.
-- Red in the message regardless of profile quality: investment or crypto
-  "signals", a job offer requiring the user to buy equipment or forward funds,
-  pressure to move to WhatsApp/Telegram, ID/passport/selfie requests, romance
-  framing, urgency plus secrecy, any "verification" link that needs a login.
-- Walled-profile procedure and the activity-id decoder:
-  `references/person-and-account-vetting.md`.
 
 ## Pitfalls
 - Never conclude from the compact a11y snapshot alone — prose gets dropped; always innerText for copy.

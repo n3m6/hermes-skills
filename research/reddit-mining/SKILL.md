@@ -34,14 +34,23 @@ For a single known thread, don't sweep: `/posts/ids?ids=<id>` gets the submissio
 Try in this order; stop at the first that works.
 
 1. **Arctic Shift** — `arctic-shift.photon-reddit.com/api`. Pushshift-style, no auth, bulk
-   posts + comments + full-text search. This is the workhorse. Use it first.
+   posts + comments. The workhorse for **time-window sweeps** and comment hydration by
+   `link_id`.
 2. **Pullpush** — `api.pullpush.io`. Same shape, but frequently `429` from shared IPs.
-   A second choice with backoff, not the first.
-3. **Redlib / teddit mirrors** — mostly `429`, `410 Gone`, or an Anubis JS challenge
+   Use it as the **search** route when Arctic Shift's full-text index times out, and as
+   the comment fallback when a `link_id` call 422s. It accepts `sort_type=score` and
+   `sort_type=num_comments`; Arctic Shift does not.
+3. **Search-engine extract for a known thread** — when both archives are down or
+   rate-limited, a `web_search` naming the subreddit and the exact thread title often
+   returns the post body plus several top comments with scores, because the search backend
+   serves extracted page text. This is a per-thread fallback, not a corpus: you get the OP
+   and a handful of comments, not the tree. Cite the thread and state in the writeup that
+   comment coverage was partial.
+4. **Redlib / teddit mirrors** — mostly `429`, `410 Gone`, or an Anubis JS challenge
    ("Verifying your browser"/"Making sure you're not a bot"). Do not build a pipeline on
    them; they rotate and die.
-4. **Jina Reader** — only with `JINA_API_KEY` set (anonymous access is `403`).
-5. **reddit.com direct** — assumed blocked from a server. Only try it from a residential
+5. **Jina Reader** — only with `JINA_API_KEY` set (anonymous access is `403`).
+6. **reddit.com direct** — assumed blocked from a server. Only try it from a residential
    path; never loop on it.
 
 ## API Quick Reference (verified)
@@ -75,9 +84,11 @@ body, created_utc, author, depth`.
 
 Error meanings:
 
-- `422 {"error":"Timeout. Maybe slow down a bit"}` — the query is too heavy (usually
-  full-text across a big sub with no date window). Fix by narrowing `after`/`before`,
-  not by retrying the same call.
+- `422 {"error":"Timeout. Maybe slow down a bit"}` — the query is too heavy. On a big
+  sub this is the **full-text index**, not the window: shrinking a three-month search to
+  two weeks still 422s. Do not keep narrowing. Either drop `query`/`body` and sweep by
+  time window, or move the search to Pullpush `q`. A `link_id` comment call can 422 on a
+  large thread too — retry that id against Pullpush before giving up on the thread.
 - `429` — rate limited. Back off exponentially.
 - `400` — bad param name or value; read the message, it names the offender.
 
@@ -93,9 +104,11 @@ Error meanings:
    Ranking by `score` returns memes, not arguments.
 4. **Pull comments** per selected thread with `link_id=<id>&limit=100`, paging with `before`.
    Comments are where the reasoning is; the submissions are mostly jokes and questions.
-   A bare `link_id` query can answer 422 on a very fresh or very large thread — add a narrow
-   `after`/`before` around the thread's own date. Zero comments on a post minutes old is a
-   real reading, not a fetch failure: check `created_utc` and `num_comments` first.
+   A bare `link_id` query can answer 422 on a very fresh or very large thread — if a narrow
+   `after`/`before` around the thread's own date does not fix it, fetch that id from
+   Pullpush `reddit/search/comment` (see `references/pullpush-api.md`) rather than dropping
+   the thread. Zero comments on a post minutes old is a real reading, not a fetch failure:
+   check `created_utc` and `num_comments` first.
 5. **Analyse** (see `scripts/reddit_analyze.py`).
 
 ### Make every sweep resumable and budgeted
@@ -109,6 +122,10 @@ killed run never loses data. This is the difference between a corpus and a re-sc
 
 - **Top-by-score is a trap.** Front-page hits are memes, screenshots and jokes.
   Use `num_comments` (argument volume) plus keyword-matched titles.
+- **Full-text search (`query` on Arctic Shift, `q` on Pullpush) is relevance-loose, not a
+  filter.** It returns patch notes, memes and unrelated threads; a topic query can dump
+  hundreds of off-topic posts into the corpus. Sweep with it, then filter titles locally
+  with a topic regex before ranking by `num_comments`.
 - **Drop short comments.** Filter to `len(body) >= 180` to bias away from one-liners.
 - **Join comments to their post** via `link_id` (strip `t3_`) to recover the thread title
   and subreddit for context — a quote without its thread is unusable.
@@ -155,6 +172,9 @@ When the ask is "find complaints that help us build X", the deliverable is not a
 - **Selection bias.** Top-comment and keyword-thread sampling over-represents vocal critics.
 - **Upvotes reward jokes and confident contrarians**, not correctness.
 - **The mirror can lag** a few days at the edges, and some threads may be missing.
+- **`num_comments` counts deleted and removed replies.** Fetching fewer comments than
+  the post declares is normal, not a broken sweep; report the readable count separately
+  from the declared count.
 - **Factions are real.** A loud complaint ("the war system is bad") often has a substantial
   silent-but-upvoted opposing camp ("the micromanagement was worse"). Report the split as a
   tension, never as a verdict.
@@ -164,3 +184,5 @@ When the ask is "find complaints that help us build X", the deliverable is not a
 - `scripts/reddit_sweep.py` — resumable, budgeted posts + comments sweeper.
 - `scripts/reddit_analyze.py` — dedupe, theme-bucket, extract top quotes with thread context.
 - `references/arctic-shift-api.md` — full endpoint/param reference and worked URLs.
+- `references/pullpush-api.md` — submission/comment search fallback, score sorting, and
+  the field set to normalize to.

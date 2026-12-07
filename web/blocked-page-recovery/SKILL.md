@@ -116,6 +116,17 @@ look for:
   read-only frontends (redlib/teddit) are usually bot-gated or dead. The full
   mining recipe — resumable sweep scripts plus the endpoint reference — is the
   `reddit-mining` skill.
+  A single thread takes two calls, and neither touches the HTML page:
+
+  ```
+  GET /api/posts/ids?ids=<post-id>            # full selftext, score, created_utc
+  GET /api/comments/tree?link_id=<post-id>&limit=100
+  ```
+
+  Take the id from the permalink (`/comments/<id>/<slug>/`). Reddit gates by IP, so
+  a browser on the same host can land on the same "blocked by network security"
+  page — try the mirror before paying the browser cost, and if the browser is also
+  refused, do not ladder further; the mirror is the working route.
 
 ### 5. Browser-solved challenge → cookie handoff (bulk fetch)
 
@@ -148,10 +159,13 @@ Known-first-attempt routes, so no call is spent rediscovering them:
   Metadata (title, authors, date, abstract, version) is at
   `export.arxiv.org/api/query?id_list=<id>` — use it to verify an id before fetching
   the page.
-- **Paradox wikis** (`vic3.paradoxwikis.com`, `hoi4.paradoxwikis.com`, ...) — a JS
-  challenge (`_fs_ch_*`) answers curl with HTTP 200 + an interstitial, and the
-  `api.php` is behind the same wall. Use the browser-cookie handoff above; once the
-  cookie is in hand the whole wiki is fetchable as wikitext in one batch.
+- **Paradox wikis** (`stellaris.paradoxwikis.com`, `vic3.paradoxwikis.com`,
+  `hoi4.paradoxwikis.com`, ...) — a JS challenge (`_fs_ch_*`, page title
+  `Client Challenge`, ~3 KB body) answers curl with HTTP 200 + an interstitial, and the
+  `api.php` is behind the same wall. For a handful of pages (a system teardown needs five
+  to ten), just `browser_exec` each URL and dump `document.body.innerText` to a file —
+  one call per page, no cookie plumbing. Use the cookie handoff above only when the batch
+  is large enough that per-page browser navigation is the bottleneck.
 - **openai.com** — 403s curl outright, including the docs pages. A browser route is
   the only one; don't spend attempts on curl variants.
 - **Google Docs / Drive** — not a wall but the same trap: the `/edit` HTML is a JS
@@ -177,6 +191,13 @@ rejects them automatically; reject them manually too:
   original (blocked) URL. Treating that as success creates a fetch loop.
 - **Rate-limit bodies**: archive.today 429 pages are multi-KB HTML. Check for
   the target's actual content (title words, expected strings), not just size.
+- **Client-rendered article shells**: HTTP 200, hundreds of KB, browser UA accepted —
+  but the body is injected by JS, so stripping tags yields nav, related links and
+  footer only. Tell-tale: JSON-LD carries headline/author/date but no `articleBody`,
+  and no expected phrase from the article appears anywhere in the HTML. This is a
+  render wall, not a block: one `browser_exec` navigation plus
+  `document.querySelector('article,main').innerText` returns the full text. Do not
+  spend more curl attempts on it.
 
 Detection heuristics the script applies: body under a per-route byte floor;
 meta-refresh/JS-redirect stubs whose target is the original host; interstitial

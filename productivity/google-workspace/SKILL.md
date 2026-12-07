@@ -312,10 +312,28 @@ $GAPI docs append DOC_ID --text "Additional content to append"
 
 ### Formatted Docs (headings, links, typeface)
 
-`docs create --body` inserts plain text only. For a document with headings,
-bullets, inline hyperlinks and a chosen typeface, create the Doc directly in its
-folder with the Drive API (`mimeType: application/vnd.google-apps.document`,
-`parents: [FOLDER_ID]`) and format it with Docs `batchUpdate`.
+`docs create --body` inserts plain text only. **Fast path for a markdown/HTML report:
+convert it to simple HTML and let Drive convert it on import — no offsets, no
+`batchUpdate`.** Pass `mimeType: application/vnd.google-apps.document` with an HTML
+media body:
+
+```python
+from googleapiclient.http import MediaIoBaseUpload
+media = MediaIoBaseUpload(io.BytesIO(html.encode()), mimetype="text/html", resumable=False)
+doc = drive.files().create(
+    body={"name": title,
+          "mimeType": "application/vnd.google-apps.document",
+          "parents": [FOLDER_ID]},
+    media_body=media, fields="id,name,webViewLink").execute()
+```
+
+Drive converts `<h1>`/`<h2>`, `<ul>/<li>`, `<strong>` and `<a href>` into real headings,
+bullets, bold runs and links; CSS is discarded. Verify by reading the Doc back and
+counting `namedStyleType` values and `textRun.textStyle.link` runs — a plain-text import
+shows zero of both. A 20k-character report converts in a few seconds.
+
+For the `batchUpdate` path — needed only for fonts, colors and styling the converter
+cannot express — create the Doc the same way, then:
 
 - **`fontFamily` is not a `TextStyle` field.** Use
   `weightedFontFamily: {"fontFamily": "Georgia"}` and include

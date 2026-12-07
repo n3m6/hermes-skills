@@ -5,7 +5,11 @@ politics?" or "what is missing to build X in politics?" question. It is the
 politics counterpart to `economy-code-map.md` and `population-code-map.md`.
 
 **Status: 7b D1–D9 plus P0–P13 are implemented** (organisations, leaders, state
-power, elections, repression, transfer, insurgency, deposition). Much of the
+power, elections, repression, transfer, insurgency, deposition). **Updated
+2026-12-02 at `7c705f6b`:** the six politics-model slices — clout, approval,
+confidence, stances, statutes, movements, acceptance, franchise, agitators and
+lobbies — are also implemented. The old "genuinely absent" table below is kept
+as history and is superseded by the section that follows it. Much of the
 *design* data model in §5.13 is still design-only — check the code, not the doc.
 
 ## Where it lives
@@ -87,20 +91,30 @@ power, elections, repression, transfer, insurgency, deposition). Much of the
 `inputs → regimes → institutions → pops → economy → networks → attribution → lod →
  ai → output`
 
-## What is genuinely absent
+## What the six politics slices added (supersedes the old absent table)
 
 | Thing | Evidence |
 | --- | --- |
-| **Clout** (zero-sum share of political weight) | zero hits for `clout` in `crates/core/src`; only per-org support/mobilisation |
-| **Per-org approval** (−20…+20, five bands) | `Disposition` is only Supportive/Neutral/Opposed, and only on institutions |
-| **Stance matrix** (ideology × policy, −2…+2) | single `IdeologyTag`; no per-policy stance |
-| **Law / bill enactment** | no `Law` command and no `enact` path in core; policy runs through levers, institutions and commands |
-| **Movements as actors** | `Movement` appears in §5.13's *design data model* only; no code type |
-| **Agitators** | figures and role seats exist; no agitator role or attraction effect |
-| **Lobbies** | nothing |
-| **Acceptance gradient** | only a binary `exclusion` list; `exclusion` is a hard zero in the cleavages |
-| **Franchise weights** | elections carry interval/house/turnout/manipulation; no wealth/literacy vote weight found in the election path |
-| **Coalition size/coherence penalty** | coalition compatibility exists; no size allowance or stance-spread penalty |
+| **Clout** | `crates/core/src/politics/clout.rs` — `CloutReading`, `CloutBook`, `clout_readings`; zero-sum share with an organised pool |
+| **Approval** | `Organization` approval field and bands; `politics/action.rs`, `support/read.rs` |
+| **Confidence** | `StatePolitics` 0–100 coalition value, separate from regime legitimacy (`politics/state.rs`) |
+| **Stances** | 5-point (`-2..+2`) matrix; `content/politics/politics.json` and the statute catalogue |
+| **Statutes / law enactment** | `crates/core/src/politics/statutes.rs`; `Command::EnactStatute` / `RepealStatute` / `ReformElectoral` / `ReformSystem`; 11 domains, 37 statutes in `content/statutes/statutes.json` |
+| **Movements** | `truth/movement.rs` (`Movement`, `MovementAgenda`, `MovementSet`) and `politics/movements.rs`; 5 authored kinds |
+| **Agitators** | `politics/agitators.rs`; `Movement.agitator` |
+| **Lobbies** | `truth/lobby.rs` and `politics/lobbies.rs`; 4 authored kinds |
+| **Acceptance** | `politics/acceptance.rs`; graded per state × group, read by support and cleavages |
+| **Franchise weighting** | `politics/franchise.rs`; four franchise levels in elections |
+
+## What is still genuinely absent
+
+| Thing | Evidence |
+| --- | --- |
+| **Civil war** | Re-deferred to step 8 (W-208); revolution/colour-revolution outcomes exist, but no separatist or civil-war war model |
+| **Sovereign-persona assassination** | W-275/G13 remains OPEN by name |
+| **International institutions** | No world assembly, security council or monetary body; design 9.7 is `[OPEN]` |
+| **Per-pop interest-group allegiance** | Organisation bases are authored (`OrganizationBase`); clout is class/category weight × authored base, not individual pop choice. This is a deliberate structural difference from V3, not an unfinished slice |
+| **Mass party membership/dues** | Parties are organisations with bases; no mass-membership model |
 
 ## Adoption note (the architectural fork)
 
@@ -122,9 +136,10 @@ silently.
 grep -rn "pub struct StatePolitics" -A 40 crates/core/src/truth/organization.rs
 grep -rn "fn legitimacy_target\|fn support_target\|fn cohesion_target" crates/core/src/politics/state.rs
 cat content/balance/phases.json
-# What does not
-grep -rn "clout" crates/core/src | wc -l
- grep -rn "enact" crates/core/src | wc -l
+# Politics-model slices (all built as of 2026-12-02)
+ls crates/core/src/politics/{clout,statutes,movements,acceptance,franchise,lobbies,agitators}.rs
+grep -rn "EnactStatute" crates/core/src/command.rs | head
+python3 -c "import json;d=json.load(open('content/statutes/statutes.json'));print(len(d['domains']),len(d['statutes']))"
 ```
 
 ## Pitfalls

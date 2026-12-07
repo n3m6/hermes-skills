@@ -51,7 +51,11 @@ Retrieval comes from whatever is configured: `web_search`, `web_extract`,
 `browser_exec`, or `terminal` (curl, CLIs).
 
 Ledger location: `$HERMES_HOME/cache/citations/ledger.json` (profile-aware).
-Override per task with `--ledger <path>` or `HERMES_CITATION_LEDGER`.
+Override per task with `--ledger <path>` or `HERMES_CITATION_LEDGER`. `--ledger` is a
+**global** option: put it before the subcommand (`sources.py --ledger <path> add <url>`),
+never after (`sources.py add <url> --ledger <path>` is rejected by argparse). Give each
+new report its own ledger file rather than resetting when an earlier report's ids may
+still be referenced.
 
 ## How to Run
 
@@ -150,6 +154,10 @@ opinion and measurement apart: a Reddit thread is evidence that users *report*
 something, not that it is true; pair it with a primary source or label it as
 sentiment. Report per-platform coverage gaps ("Reddit search returned nothing
 newer than March") rather than silently narrowing to what worked.
+
+For game-system research specifically — mechanics from a current wiki, design intent
+from dev diaries, sentiment from the community — the `game-system-teardown` skill
+layers this sweep onto a report structure and names the version traps.
 
 ## Fact-Checking Mode
 
