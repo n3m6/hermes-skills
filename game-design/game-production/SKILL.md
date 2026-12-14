@@ -29,9 +29,10 @@ always-on rules; the depth behind it is in the support files.
   outreach, publisher or crowdfunding decisions, launch-window sequencing.
 
 Not for: measuring other people's games, or researching how a shipped system works
-(that is `product-teardown` — `game-market-metrics` carries the store endpoints,
-`shipped-game-system-research` the mechanics / dev-intent / community method), or checking a stale
-factual claim (`grounded-citations`).
+(that is `product-teardown`, whose `game-market-metrics` and
+`shipped-game-system-research` references carry the store endpoints and the
+mechanics / dev-intent / community method), or checking a stale factual claim
+(`grounded-citations`).
 
 ## House rules — all three modes
 

@@ -73,10 +73,13 @@ mechanics (`gated-rust-workspace`), or repo-specific knowledge (e.g. `starpath`)
     A presentation change that renumbers an identifier the owner also types (row numbers, menu
     indexes, ids) additionally needs a test that every index still resolves to the object it named —
     no fingerprint can see a silently re-aimed habit.
-11. **Commit locally; a push is a separate, asked-for action.** Never amend or force-push a commit
-    already on the remote — amend before the push, follow-up commit after. Before telling a user who
-    pulls the branch himself that a commit is up, ask the remote
-    (`git ls-remote origin refs/heads/main`), never your local `origin/main`.
+11. **Commit locally; a push is a separate, asked-for action.** Never amend or force-push a
+    **shared** ref — `main`, `stable`, a release branch, or any branch another agent may have based
+    work on; amend before the push, follow-up commit after. Your own feature branch is different:
+    rebasing it onto a moved base and `--force`-pushing is normal, provided you read the actual remote
+    head first (`git ls-remote <remote> refs/heads/<branch>`) and are the only writer. Before telling
+    a user who pulls the branch himself that a commit is up, ask the remote, never your local
+    `origin/main`.
 12. **Report your own writes only after they exist.** "Registered", "fixed", "committed" about a
     document or commit that does not yet exist is the same unverified claim you refuse from a
     subagent, and worse because the owner acts on it. If you catch yourself having said it early,
@@ -176,7 +179,8 @@ agent run of your own.
   "EXIT=$?"` exits with *echo's* status, and `cmd | tail -20` exits with *tail's*. Six backgrounded
   gates were reported "completed normally (exit code 0)" while the logs held 124/124/101/0/124/0.
   Use `cmd > log 2>&1; rc=$?; echo EXIT=$rc; exit $rc`, drop the pipe, and read the rc out of the
-  log before believing a green.
+  log before believing a green. The same trap catches a foreground probe: `./probe.sh | tail`
+  reports tail's status, so a command that fails mid-script vanishes from the result.
 - **Write the bundle** from `templates/delegation-bundle.md`: repo + branch + exact push command, the
   plan's absolute path AND which phase, the project skill to load first, the baseline values, the hard
   rules, the commit protocol, the report format. Every value in FULL — an unexpanded `<placeholder>`

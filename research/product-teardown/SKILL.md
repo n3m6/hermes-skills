@@ -1,6 +1,6 @@
 ---
 name: product-teardown
-description: "Teardown products and games; verify people and outreach."
+description: "Teardown games/products; mine dev diaries; vet people."
 version: 1.2.0
 author: Hermes Agent (curator)
 license: MIT
@@ -151,8 +151,13 @@ operational home, with the runnable sweeper scripts, is the `reddit-mining` skil
 A different question from the market numbers: "how does diplomacy/economy/combat work in <game>, and
 is it any good". Answer from three independent strata and never cross-grade them — mechanics from the
 wiki and patch notes, intent from developer diaries, sentiment from community threads. Method,
-version-pinning traps, the dev-diary/Steam-mirror route and the report shape:
+version-pinning traps, the bulk Steam-news corpus route, the trade-press archive, and both report
+shapes (single system, and multi-title comparative):
 [references/shipped-game-system-research.md](references/shipped-game-system-research.md).
+
+Steam bodies collapse to one enormous line after tag-stripping; run
+`scripts/reflow_steam_body.py <file.md>` before reading, or `read_file` shows only the first
+~1 KB of a 40 KB diary and reports it as a three-line file.
 
 The rules that decide the report:
 

@@ -156,8 +156,9 @@ sentiment. Report per-platform coverage gaps ("Reddit search returned nothing
 newer than March") rather than silently narrowing to what worked.
 
 For game-system research specifically — mechanics from a current wiki, design intent
-from dev diaries, sentiment from the community — the `game-system-teardown` skill
-layers this sweep onto a report structure and names the version traps.
+from dev diaries, sentiment from the community — the `product-teardown` skill's
+`shipped-game-system-research` reference layers this sweep onto a report structure
+and names the version traps.
 
 ## Fact-Checking Mode
 
@@ -339,6 +340,12 @@ shape to deliver.
   when the claim needs the body — `web_extract` it first.
 - **Over-citing.** Three ids on a sentence is the ceiling; a citation on every
   clause makes text unreadable and hides which source carries the load.
+- **Taking a post's date from its content.** Read `datePublished` (or
+  `<time datetime>`) out of the fetched HTML — not the release the post discusses,
+  and not the date you happened to file it under. A dev blog written a year after
+  the patch it analyses mentions that patch's year in every paragraph, so a
+  context-inferred date can be off by a year and silently corrupts every "as of"
+  claim downstream.
 - **Citing the ledger in code/config artifacts.** Source comments belong in
   prose deliverables and doc headers, not inside generated code.
 - **Parallel subagents.** Each subagent has its own working directory; point

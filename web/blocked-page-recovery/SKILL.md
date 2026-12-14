@@ -166,6 +166,26 @@ Known-first-attempt routes, so no call is spent rediscovering them:
   to ten), just `browser_exec` each URL and dump `document.body.innerText` to a file —
   one call per page, no cookie plumbing. Use the cookie handoff above only when the batch
   is large enough that per-page browser navigation is the bottleneck.
+- **Paradox forum** (`forum.paradoxplaza.com`) — same challenge family, but the
+  interstitial is an **image CAPTCHA**, so the browser does not clear it unattended and
+  the cookie handoff cannot be obtained. Do not ladder. Every dev diary is mirrored to
+  Steam News, and that mirror carries the full body and a citable URL:
+
+  ```bash
+  # one page, newest first — the API returns at most 300 items per call
+  curl -s "https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=529340&count=300&maxlength=0&format=json"
+  # next page: enddate = oldest item's date - 1; dedupe pages by gid
+  curl -s "...&count=300&enddate=<unix-ts>"
+  # or one post by date
+  curl -s "https://store.steampowered.com/news/posts/?appids=529340&enddate=<unix-ts>&feed=steam_community_announcements"
+  ```
+
+  `count=500` does not widen the page — it still returns 300; loop `enddate` to reach launch.
+  The feed also carries third-party press under the same titles, so filter official posts by
+  author and body length. Threads older than the feed window exist only on the forum: one Wayback `available`
+  lookup, then fetch the `id_` raw snapshot. Provenance is `snapshot` — name the date.
+  Corpus-building details: the `product-teardown` skill's
+  `shipped-game-system-research` reference.
 - **openai.com** — 403s curl outright, including the docs pages. A browser route is
   the only one; don't spend attempts on curl variants.
 - **Google Docs / Drive** — not a wall but the same trap: the `/edit` HTML is a JS

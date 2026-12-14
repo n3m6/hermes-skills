@@ -16,12 +16,35 @@ between great powers impossible, so conquest happens via espionage and hybrid
 war. The player is head of state of a rising power aiming at global economic
 hegemony. Not a pitch to a publisher - the doc is a build guide for a solo dev.
 
+## When to Use
+
+Use for any WWX design edit, review, options paper, or competitor research that
+feeds the design. Read the owning reference before writing:
+
+- Ruled mechanic or constant: [design-change propagation](references/design-change-propagation.md).
+- Milestones, companions and deferred briefs: [milestone and design documents](references/milestone-and-design-documents.md).
+- "How much is done / what is missing / what would commercial take?": [build status and gap assessment](references/build-status-assessment.md).
+- Status, completion or "what is left": [status and completion audit](references/status-and-completion-audit.md).
+- Review, options paper, or "what should we improve": [design review](references/design-review-procedure.md).
+- Nuclear threshold, programme, prevention, arms control, 07a-07c: [nuclear spine](references/nuclear-spine.md).
+- Shipped-game pacing and endgame: [late-game design](references/late-game-design.md).
+
 ## Where the docs live
 
 **The design lives in the repo, and the repo is its source of truth:**
 `~/repos/wwx/docs/design/`, one file per document as `NN-title.md`, with the
 design's own master index at `docs/design/index.md`. Edit those files in place and
 commit them.
+
+For any change to a RULED mechanic, constant or model, read
+`references/design-change-propagation.md` first: the same rule is written in the
+design section, the binding map section, both milestone docs, the balance doc,
+`docs/decisions.md` and the open-questions glance, and a partial update leaves
+the old formulation alive for the next session to build on. Two checks are easy
+to confuse: `tools/check_indexing.py` is a Clippy scan requiring `--base`, not a
+docs check; `python3 -B tools/check_agents.py` validates the agent guides. Run
+`date -u` before writing a dated `[DECIDED ...]` marker - the assumed date
+drifts from the host clock.
 
 Google Drive folder **WWX** (`1f91U_wTxRpRMKgjnGoggEe71BxMp61vv`) is a
 **HISTORICAL RECORD**: the whole set was imported from it on 2026-09-22 and Drive
@@ -55,8 +78,10 @@ default inline for each — he answers those as a block. Never assign W-ids or w
 **Competitor systems research** — "how does <shipped game> implement X", dev-diary
 mining, wiki mechanics, and the report shape the owner expects — has its own
 procedure: read `references/competitor-systems-research.md` before starting. It
-carries the Steam news API call, the wiki cookie handoff, the version-tag caveat
-and the report skeleton.
+carries the Steam news API call, the browser-side wiki fetch (the session cookie
+cannot be moved to curl), the page-version discipline, the report skeleton, the
+in-place Doc update for extensions and, for a multi-game round, the
+comparison-matrix shape.
 
 **Late-game design** has its own reference: `references/late-game-design.md`
 carries the shipped-game mechanisms (crisis clocks, sprawl costs, bloc layers,
@@ -798,6 +823,57 @@ load-bearing half.
 7. Verify with `python3 tools/evidence.py questions` (the new ids must appear and
    the count must move by exactly the number added) and `git diff --stat` before
    committing.
+8. **Folding a research round into a plan is not a design edit.** A milestone plan
+   or brief receives the findings as `[PROPOSED — Pn]` items: an amendment header,
+   a numbered P-block with a recommended default inline, and the ruled `W-` items
+   and `docs/design/` left untouched until the owner rules. "All as recommended"
+   is what flips them. Scripted multi-anchor edits must assert each anchor matches
+   exactly once **and** be idempotent (guard on the amendment header): a two-file
+   script that writes the first file then dies on the second leaves the first
+   amended, and the retry then fails on its own replacement text.
+
+## Changing a [DECIDED] mechanics ruling
+
+A ruling is not one edit. The design defers to a binding description in another
+document, the build briefs restate it, and the register indexes it; changing only
+the owning section leaves two [DECIDED] models in the tree — which the design
+itself forbids ("two [DECIDED] combat models were not permitted to coexist"). The
+pass, in order:
+
+1. **The owning section** (`07.7` for the war model) — the rule, the mechanism,
+   and a `WHY (evidence, not taste)` paragraph. The owner re-reads; a change with
+   no stated reason gets re-litigated.
+2. **The binding description** the other sections defer to (`03.6` for war). Grep
+   `docs/` for the old formula's distinctive words ("three terms", "effective
+   strength = ", "no battles"); every surviving sentence is a contradiction a
+   builder will follow.
+3. **The build spec** — the milestone brief's phase body, truth schema and
+   acceptance list, and the pre-plan's resolution section. A design ruling with no
+   acceptance test is prose.
+4. **The record** — `docs/decisions.md` (newest first, dated, citing §refs), the
+   register's blocking-rules glance when the item is an R-number, `15.2`'s lever
+   group for new balance keys, and the index description only if the section's
+   subject changed.
+5. **Balance keys** — add them to the brief's §8 list *and* `15.2`; a mechanic with
+   no authored key cannot be tuned without a doc edit, which `15.1` forbids.
+6. **A machine gate** — a mechanic with no acceptance item is prose. Add the
+   assertion to the brief's/pre-plan's acceptance list and put its fixture in the
+   build order in the same pass. Target metrics belong in `15.3`, not only in the
+   owning section.
+
+Then verify: grep the old formula's phrases across `docs/` (none should remain),
+`git diff --stat`, and read the edited section back.
+
+- **Date the ruling from `date -u`, not the injected context date.** The context
+  header can lag a day; a late session lands a commit at 08:00 UTC and every
+  `[DECIDED <date>]` in five files is then wrong. One `date` call is cheaper than
+  a follow-up correction commit.
+- **Commit explicit paths, `git pull --rebase --autostash`, then push
+  `origin main`** — another agent pushes the same branch. Never amend or
+  force-push a commit already on `origin/main`; the owner pulls this branch.
+- **Do not reopen the gate item the ruling does not touch.** A combat-formula
+  change leaves "does the player command wars?" answered exactly as before; say
+  so in the doc, or the next session reads the amendment as a reversal.
 
 ## The step-8 war model (2026-10-17) — read before citing §03.6/§07.7
 
@@ -845,9 +921,14 @@ the capability layer step 8 consumes; the build brief is
   one effect per node, closed effect vocabulary (unlock a capability / modify a
   named balance parameter / unlock a production method / enable an adoption). No
   new economic law, no labs or buildings, no random breakthroughs.
-- **One universal tree**, three domains (covert, nuclear/military,
-  social/economic). Knowledge is NOT exclusive - scarcity of capacity and
-  adoption is the exclusivity; a few adoption forks only.
+- **One universal tree**, three domains. The ruled names are covert,
+  nuclear/military and social/economic. **P7 (proposed, pre-plan §18.5)** re-cuts
+  the same three to *Covert & influence*, *Military & deterrence* and *Economy &
+  industry*: nuclear stays the §10.4 programme rather than a domain, education and
+  health become capacity nodes in Economy, and the first set is 12/10/8 = 30 of a
+  36 ceiling. Author against the ruled names until P7 is ruled. Knowledge is NOT
+  exclusive - scarcity of capacity and adoption is the exclusivity; a few
+  adoption forks only.
 - **Research capacity is a monthly flow** from human capital (the ceiling),
   education priority, funding (diminishing), openness (absorption). Money cannot
   exceed the human-capital ceiling; one to three active lines; unspent capacity
@@ -861,8 +942,12 @@ the capability layer step 8 consumes; the build brief is
   3-5 node programmes + bounded re-evaluation on binding constraints; same
   commands and beliefs; visible orientation; competence gate on the autoplay
   farm; historical band (W-040).
-- **First build authors 1945-65 only (<=36 nodes).** Step 8 reads
-  `Capability::available`; never hard-code era checks in the war model.
+- **First build authors 1945-65 only (<=36 nodes), and the authored catalogue is
+  `docs/milestone-8a-technology-content.md`** — 30 nodes at 12 A / 10 B / 8 C with
+  the full effect/adoption/prerequisite fields, plus a terse 1965-2045 roadmap and
+  a list of the corrections the sort forced. Read it before authoring nodes; do not
+  re-derive the set. Step 8 reads `Capability::available`; never hard-code era
+  checks in the war model.
 - **Phase order after both milestones:** inputs -> pops -> economy -> research ->
   networks -> war -> attribution -> lod -> ai -> output. `research` is 8a, `war`
   is 8; each adds a PhaseId and a phases.json entry. Research runs after economy
@@ -892,13 +977,47 @@ them — finding that folder cost ~6 calls on 2026-10-17.
 
 - The player commands **theatres and plans** — aims, force allocation,
   objectives, tempo, reserves, supply priority, rules of engagement, peace —
-  monthly. **R2 stands: no units, formations, battles or tactical orders.**
-  The §03.6/§07.7 amendment is WRITTEN (2026-10-17); do not describe the game as
-  one-shot auto-resolve.
-- Resolution keeps the design's three terms (strength + supply + fortification).
-  The verdict is deterministic given truth; **upset comes from beliefs (unknown
-  enemy reserves/supply/morale), enemy agency, and a bounded friction term**
-  that cannot flip a decisive margin (an authored band).
+  monthly. **R2 means "no tactical command": no unit orders, no battle UI, no
+  mid-battle decision.** It does NOT mean no battle: since the 2026-12-10 ruling
+  a theatre fights one battle per month in four weekly rounds inside the `war`
+  phase, and the player never intervenes in one.
+- **Readiness resolves the battle; strength, supply and fortification are its
+  inputs.** Strength sets readiness damage dealt, supply sets recovery,
+  fortification cuts damage taken. A front at 0 readiness breaks, rotates
+  reserves once at `reserve_readiness`, then yields ground. **Frontage** caps
+  engaged force — anything above it is reserve depth, not power, and that is the
+  saturation term the old bare ratio lacked. Casualties are a minority share of
+  readiness damage; an objective falls on 2-4 consecutive lost rounds; one
+  condition per side is drawn once and fixed. The verdict is deterministic given
+  truth; **upset comes from beliefs, enemy agency, and one bounded friction draw
+  per battle** that cannot flip a decisive margin.
+- Full model in §07.7 and §03.6; build spec in the milestone-8 brief §5.1-5.4
+  and pre-plan §5. Do not re-derive the coefficients — the keys are listed in the
+  brief §8 and design §15.2.
+- **Supply is a route, not a scalar.** A theatre draws from named `SupplyNode`s
+  (depot, rail junction, port, airhead) joined by capacity-edged `SupplyEdge`s;
+  its supply is the **minimum cut** on the path from home, after interdiction,
+  blockade and sabotage. Force above the cut is unsupplied, not merely slower.
+  This is what makes "cut the railhead at X" a real order and gives blockade and
+  sabotage a target to write.
+- **Province control is weighted.** `strategic_weight` from population, industry,
+  capital status, port, rail junction and fortification sets the capture
+  threshold (2/3/4 consecutive lost rounds), peace leverage and the occupation
+  burden's share. Counting provinces is not counting value.
+- **Theatres are staff-bounded, not map-bounded.** `command_capacity` (4 at the
+  1945 default, hard cap 6, grown through research and institutions) with each
+  theatre costing 1-3 by scope, checked at order time. The AI draws from the same
+  ledger; a new theatre means closing or merging one.
+- **The constants are published.** Frontage per province by terrain x era
+  firepower, 4 rounds, readiness 0-100, reserve readiness 40-60, one rotation,
+  8-25 readiness damage/round, 10% casualty share, 20 recovery/month, 3-5%
+  unsupplied loss, 3:1 pursuit, 2x equipment reconstitution. They live in balance
+  data — quote them from §07.7/§8, never re-invent them in prose.
+- **Oscillation is a test gate.** No more than 1.5 objective/tempo changes per
+  theatre per year without a trigger; no province flips controller more than
+  twice per war; no AI order reversal within two months. The 24-month stalemate
+  fixture is a build-order deliverable in the one-theatre phase, not a later QA
+  idea.
 - War has **three modes across the century**: conquest (1945–55 / non-nuclear),
   coercion and crisis (nuclear peers), proxy war. The milestone's verb is
   "close the door"; proliferation is the agency.
@@ -1070,6 +1189,24 @@ sections that had moved. Mechanical checks that paid off, in order:
 4. spelled-out numerals ("six tiers", "fourteen types") — digit-only scans miss
    contradictions phrased as words.
 
+**A stated constraint the model does not enforce is the highest-value finding.**
+A design that says "do not let stack size become a route to hegemony" while its
+resolver uses a bare strength ratio has a prose requirement and an arithmetic that
+disagree — and the prose is the one the owner will defend. When reviewing a
+system, compare every `[DECIDED]` constraint and every "the player chooses"
+sentence against the formula meant to implement it. That comparison finds more
+than a feature-gap list, and it produces a fix the owner can rule on directly.
+
+**Sort real content into a proposed taxonomy before asking for a ruling, and check
+the resulting numbers against their total and every cap.** Author 25–35 rows across
+the candidate categories and count them: empty buckets, nodes that fit two
+categories, splits that do not sum to the stated total, and per-domain counts over
+an existing cap all show up in the sort and all survive in prose. A split written
+as "14/10/6 of 36" is both short of its total and over the 12-per-domain cap, and
+it reads perfectly plausible. Deliver the table as a decision aid (status:
+proposed, not build content), keep the ruled design text untouched, and put the
+open questions at the end so the owner can answer the block in one pass.
+
 When a `[DECIDED]` line and a `[PROPOSED]` line in the same section disagree,
 delete the superseded one — do not leave it above the decision it contradicts.
 When an earlier draft of a doc is wrong, record the correction in place
@@ -1086,9 +1223,10 @@ answering a "give me your ideas" request.
 
 ## Ruling log (do not re-litigate these)
 
-- **v1.3:** R2 combat (03.6 binds — strength+supply+fortification, no terrain
-modifiers, auto-resolved, player sets aims only; no formations/sieges/orders),
-R4 (AI-vs-AI nuclear war requires the player's hand), R5 (instability is
+- **v1.3:** R2 combat (03.6 binds — the player commands no unit, formation, siege
+  or battle. **Amended 2026-12-10**: the three terms became inputs to a readiness
+  battle with frontage saturation; see the war-model section above). R4 (AI-vs-AI
+  nuclear war requires the player's hand)
 TWO-level: per-group ladder 1–5 with a downward path, plus a state-level outcome
 table), R6 (annexed states count as won and leave the coverage denominator;
 index has a 6th negative term OCCUPATION BURDEN), R7 (the figure bank fills the

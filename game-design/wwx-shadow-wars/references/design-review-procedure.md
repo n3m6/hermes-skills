@@ -114,6 +114,31 @@ design argument that docks into the settled design, not a feature list.
    the technology/nuclear steps). A design that assumes an unbuilt gate is a plan
    wearing a design's clothes.
 
+## Gap review ("what else should we cover")
+
+When the owner asks what is missing from a system, the deliverable is a
+prioritised gap list, not a feature catalogue.
+
+1. **Verify the gap against the docs.** Grep for the mechanism and its likely
+   vocabulary. "No model" can mean prose only, a named table with no entities,
+   or a real omission; say which. Do not list a gap the design already closes
+   under another name.
+2. **Separate missing systems from missing depth.** List only work that changes a
+   decision. Detail that changes only the spreadsheet is a content pass.
+3. **Cap the list.** Three major gaps, then three smaller ones that ride existing
+   systems. An exhaustive list is a backlog, not an answer.
+4. **For each gap:** why it matters, the smallest model that closes it, and what
+   it must not become. The last clause is the scope guard.
+5. **Name what you would NOT build and why.** This is part of the answer, not a
+   caveat; it proves the list was prioritised rather than generated.
+6. **Give an order and one recommendation.** The owner wants a verdict, not a
+   menu of equals.
+7. **If he parks the work,** write deferred briefs (see
+   `design-change-propagation.md`) rather than leaving the gaps in chat.
+
+Lead with the verdict. If the owner's proposal is half-right, name the wrong half
+and the asymmetry that fixes it; agreement without the correction is not useful.
+
 ## Pitfalls
 
 - **Another agent's diagnosis is a hypothesis until the write site is grepped.**

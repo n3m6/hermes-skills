@@ -72,7 +72,20 @@ what a Rust workspace adds to it.
      fingerprints, hashes, percentages, test counts, line counts. One artifact moves
      for the change you made and another moves for a reason you were not looking at,
      and both are now wrong in three files.
-5. **Gate script, then CI that calls the gate script.** No second list of steps.
+5. **Gate script, then a CI lane you have proven can run it.** No second list of
+   steps — but a hosted job that times out, or never starts, is a badge, not a
+   gate. Prove the lane before trusting it: `gh run view <id>` prints the job
+   annotation and `gh run list` the duration. A run that dies in seconds never
+   started (billing, permissions, a missing secret); a run parked at the platform
+   timeout is a scope mismatch, not a failing test. Split the stages by the
+   question each answers — guards on a push to main, affected tests on the land
+   path, the full suite on a schedule against a named revision, long suites only
+   on a release trigger — and keep one gate script as the only definition of
+   passing. Do the arithmetic before promising per-commit verification:
+   commits/day × minutes/check against the machine's check-slots/day decides
+   whether it is possible at all, and when it is not, batch. Full playbook,
+   including the platform budget that decides the cadence before any YAML does:
+   `references/integration-at-agent-volume.md`.
 6. **Commit with a structured message; stop there unless asked to push.** The
    standing instruction on these repos is *commit locally, do not push* (rule 11 of `gated-repo-workflow`) — a push is a
    separate, explicit request. Read the task's own wording first: when it says to leave
@@ -249,3 +262,16 @@ searching: `references/simulation-traps.md`. These four hold everywhere:
   build/test notification can arrive after the error it names was already fixed;
   confirm against the current tree, or re-run the check, before telling the user
   something failed.
+- **Read a CI run before diagnosing a CI failure.** The annotation answers the
+  question the duration raises: seconds means the job never started (billing, a
+  plan limit, a missing secret), the platform timeout means the lane's scope does
+  not fit the runner. And check what the host can actually enforce — an API 403 on
+  `branches/<b>/protection` for a private repo means the plan has no required
+  checks, so put the refusal in the shared `.git/hooks/pre-push` (the common git
+  dir's hooks apply to every linked worktree) instead of designing a policy the
+  host will not honour.
+- **A CI workflow is usually pinned by a gate test.** Grep the test tree for the
+  file path before deleting or repointing it — a test may assert its exact command
+  and timeout. Keep the file and change only its trigger when that preserves the
+  pin; when the pin itself must move, move it in the same ruling and commit, not
+  as an afterthought.

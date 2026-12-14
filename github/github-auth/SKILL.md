@@ -251,6 +251,33 @@ Note the scope: `setup-git` writes to **global** git config, so every `https://g
 push from this account uses that token from then on. If the user wants it scoped to one
 repo, unset the global key and set the same value with `git config --local`.
 
+#### Pushing `.github/workflows/*` needs `workflow` scope — or a deploy key
+
+An `gho_` OAuth-app token with `repo` pushes ordinary commits but is refused for
+any file under `.github/workflows/`:
+
+`refusing to allow an OAuth App to create or update workflow ... without workflow scope`
+
+Two fixes, both legitimate: the user runs `gh auth refresh -s workflow`
+(interactive — they do it, not the agent), or push over a **write-enabled SSH
+deploy-key host alias**. Deploy keys authorize git directly and are not subject
+to the OAuth app's scope check. Confirm the alias authenticates as the repo, then
+push:
+
+```bash
+ssh -T git@<alias>          # "Hi <owner>/<repo>! You've successfully authenticated..."
+git push git@<alias>:<owner>/<repo>.git HEAD:refs/heads/<branch>
+```
+
+`--force-with-lease` then fails with `stale info` if that branch was pushed by
+URL and no remote-tracking ref exists for it. Read the actual remote head first,
+then force — on your own feature branch only:
+
+```bash
+git ls-remote git@<alias>:<owner>/<repo>.git refs/heads/<branch>
+git push --force git@<alias>:<owner>/<repo>.git HEAD:refs/heads/<branch>
+```
+
 #### Keeping a whole directory in sync with GitHub (weekly, conflict-aware)
 
 `scripts/skills-git-sync.sh` is a working implementation of this pattern: commit the live
@@ -374,6 +401,7 @@ gh repo view <owner>/<repo> --json isEmpty,defaultBranchRef,pushedAt
 | `git push` prompts for a password even though `gh auth status` is green | gh's login covers gh only — run `gh auth setup-git` (or set `credential.https://github.com.helper` yourself) |
 | `ssh -T git@github.com` → `Permission denied (publickey)` while keys exist | The keys in `~/.ssh` belong to per-repo deploy-key host aliases, not the account. Switch the remote to HTTPS and use the gh helper, or add a key to the account |
 | `remote: Permission to X denied` | Token may lack `repo` scope — regenerate with correct scopes |
+| `refusing to allow an OAuth App to create or update workflow ...` | Token lacks `workflow` scope — `gh auth refresh -s workflow`, or push via a write-enabled deploy-key host alias |
 | `fatal: Authentication failed` | Cached credentials may be stale — run `git credential reject` then re-authenticate |
 | `ssh: connect to host github.com port 22: Connection refused` | Try SSH over HTTPS port: add `Host github.com` with `Port 443` and `Hostname ssh.github.com` to `~/.ssh/config` |
 | Credentials not persisting | Check `git config --global credential.helper` — must be `store` or `cache` |

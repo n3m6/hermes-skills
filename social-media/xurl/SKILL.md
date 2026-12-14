@@ -251,6 +251,33 @@ of a page that has since been edited, so it is evidence rather than decoration.
 - Mirrors are third-party endpoints. Use them for public posts only — never
   for DMs or anything the user marked private.
 
+### Reading a reply thread
+
+The mirror JSON returns one post: `replies` is a count, not content. When the
+question is "what does this thread say", render the logged-out conversation
+through a reader proxy:
+
+```bash
+curl -sL "https://r.jina.ai/https://x.com/HANDLE/status/POST_ID"
+```
+
+That returns the root post plus the handful of highest-ranked replies X serves
+to logged-out visitors — typically three to six — which is where the
+substantive exchange usually sits. Report it as the visible top, never as the
+thread: the reply count is the denominator and will be an order of magnitude
+larger. One reader fetch is the budget; hopping between mirrors to page the
+rest burns calls and rarely works. If the reader itself returns a bot
+challenge, that host is challenging the proxy, not you — stop retrying it and
+answer from what you have, saying what you actually read. Nitter is not a
+fallback: xcancel is suspended, nitter.net posted a cease-and-desist notice, and
+every other instance checked on 2026-12-12 returned an Anubis challenge,
+403/429, or no connection.
+
+When a fetch returns HTML and the structure matters — per-item author, date,
+likes, pagination cursor — ask the reader for HTML and parse the DOM:
+`curl -H "X-Return-Format: html" https://r.jina.ai/<url>`. The markdown render
+flattens exactly the indices and cursors you need.
+
 ### Reading a quote chain (explaining a tweet and everything it quotes)
 
 Walking `referenced_tweets` hop by hop through the official API is painful. The
