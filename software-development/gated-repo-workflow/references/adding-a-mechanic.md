@@ -1,7 +1,7 @@
 # Adding a mechanic through every layer
 
-Depth for the SKILL.md section of the same name. The always-on rules stay in SKILL.md; this is the
-full sweep, kept because the compiler names none of these extension points.
+Depth for the rust-workspace-build section: the full sweep, kept because the compiler names none of
+these extension points.
 
 A workspace of this shape is one straight line — content → session → core ← projection ← protocol → cli
 — and a new mechanic travels it in one direction. Work from the inside out and the tree compiles at
@@ -24,7 +24,7 @@ every step:
      neither list is a validation error — a *runtime* content check, so no build step finds it for you),
      and the session's `balance_or("key", default)` mapping. Miss the validator and the content check
      fails; miss the session and it does not compile. Adding the value also moves the content fingerprint
-     even though no rule moved — see `references/stored-fixtures.md`.
+     even though no rule moved — see `stored-fixtures.md`.
    - **A whole new *store* is more than a field.** In order: the key type implementing the crate's
      `Interned` trait (its `NAMESPACE` is the id prefix content uses), the store on the world struct, an
      arm in the effect applier or the module of the phase that owns the subject, the store hashed in

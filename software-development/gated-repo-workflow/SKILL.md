@@ -1,23 +1,23 @@
 ---
 name: gated-repo-workflow
-description: "Use when reviewing, triaging, or executing gated repo work."
-version: 1.0.0
+description: "Gated repos: orient, triage, execute, build Rust."
+version: 1.1.0
 author: Hermes Agent (curator)
 license: MIT
 platforms: [linux, macos, windows]
 metadata:
   hermes:
-    tags: [review, triage, planning, delegation, verification, repos]
-    related_skills: [plan, gated-rust-workspace, starpath]
+    tags: [review, triage, planning, delegation, verification, repos, rust, cargo, workspace]
+    related_skills: [plan, starpath]
 ---
 
 # Working on the owner's gated repos
 
-One skill for the three things the owner asks about a repo that carries acceptance gates, registers
+One skill for the four things the owner asks about a repo that carries acceptance gates, registers
 and plan documents: **orient** (what is this repo, how far along is it), **triage** (here is a report
-of what went wrong), **execute** (run this approved phased plan through subagents). All three are one
-discipline at different tempos: read the repo as the authority, answer verdict-first, and make every
-claim re-derivable.
+of what went wrong), **execute** (run this approved phased plan through subagents), **build** (add a
+mechanic, guard and fixture to a gated Rust workspace). All four are one discipline at different
+tempos: read the repo as the authority, answer verdict-first, and make every claim re-derivable.
 
 ## When to use
 
@@ -27,12 +27,14 @@ claim re-derivable.
   benchmark post-mortem — and the question is what to do about it → **Mode B**.
 - An approved phased plan is handed over: "create subagents and complete each phase", "work through
   the phases", "run the plan" → **Mode C**.
+- Build work in one of the owner's Rust workspaces — adding a mechanic through every layer, writing a
+  guard, a gate script or a stored fixture, or a CI lane — where a wrong-but-compiling change must be
+  caught by the build → **Mode D**.
 
-Not for: writing the plan itself (the `plan` skill owns plan craft and plan-mode mechanics), a
-build/verification task on a specific repo (that repo's own gate procedure), the language-level build
-mechanics (`gated-rust-workspace`), or repo-specific knowledge (e.g. `starpath`).
+Not for: writing the plan itself (the `plan` skill owns plan craft and plan-mode mechanics), or a
+specific repo's own validation, CI triage and deployed stacks (e.g. `starpath`).
 
-## Rules that hold for all three modes
+## Rules that hold for all four modes
 
 1. **Verdict first.** One short block — what is done and what is not, what the thing is and how the
    pieces relate, or what the real defect is — then the detail. Never open with a methodology
@@ -212,6 +214,44 @@ agent run of your own.
 
 Full procedure and pitfalls: `references/phased-execution.md`.
 
+## Mode D — build work in a gated Rust workspace
+
+For the owner's Rust workspaces where a wrong-but-compiling change must be caught by the build
+(starpath, mariner, wwx). **A rule that matters gets a lint, a type, a test or a shell guard —
+never a comment.** Same discipline as A–C; what follows is what a Rust workspace adds. Full build
+mechanics — order of work, scaffolding, adding a mechanic through every layer, interface legibility,
+the docs a repo owes itself, acceptance you cannot meet yet — are in
+`references/rust-workspace-build.md`.
+
+- **Skeleton first, deepest crate first** (workspace manifest and `rust-toolchain.toml`, then the leaf
+  `core`, then mid crates, then cli/server), building after each crate; prove the registry is
+  reachable before planning around crates.io; write the guards before the code they protect.
+- **Run the real thing, then document it** — `cargo build`, `cargo test`,
+  `cargo clippy --workspace --all-targets -- -D warnings`, `cargo fmt --all` and the binary — and read
+  a full run's output end to end before writing a doc or a commit message from it.
+- **One gate script is the only definition of passing**; CI runs it and nothing else. Do not add a
+  second validator, gate or architecture check. The allowed-dependency table lives in a test that
+  parses every `Cargo.toml`; widening it to fit new code is the wrong direction.
+- **A new mechanic is a pass inside a phase, never a new row in the ordered phase table**; types
+  first, then the boundary (wire DTO plus every version bump), then a negative-control test; sweep
+  every extension point in one pass; grep the test tree for the config literal before running.
+- **A change that moves hashed state moves every hash in the stored fixture** and every number a doc
+  quotes: regenerate deliberately, prove it was a schema change and not behaviour, correct the docs in
+  the same change.
+- **Interface legibility is a build requirement:** a capped renderer silently drops the rest; a screen
+  must be able to answer "why"; it may read only what the observer is entitled to know.
+- **Acceptance you cannot meet yet:** assert the absence with a `count == 0` tripwire, never skip it,
+  and report the shortfall inside the deliverable's own numbering.
+- **A design statement the build falsifies is a registered finding; a precondition the data model
+  cannot express is an owner question**, not a local decision.
+
+Guard implementations and the gate/CI files: `references/guards.md`. Traps:
+`references/tooling-traps.md` (build round-trips), `references/simulation-traps.md` (behaviour),
+`references/stored-fixtures.md` (fixtures), `references/paid-commitments.md` (an unpayable bill),
+`references/integration-at-agent-volume.md` (CI cadence and platform budget),
+`references/scaffolding-workflow.md`, `references/adding-a-mechanic.md`,
+`references/interface-legibility.md`.
+
 ## Support files
 
 - `references/orientation-and-progress-review.md` — Mode A: per-repo identity, dependency direction,
@@ -223,3 +263,20 @@ Full procedure and pitfalls: `references/phased-execution.md`.
 - `references/phased-execution.md` — Mode C: bundle contents, verification, iteration-cap recovery,
   the final pass, sizing, pitfalls.
 - `templates/delegation-bundle.md` — the child's `context` block, with the notes that save a round trip.
+- `references/rust-workspace-build.md` — Mode D: order of work, the guards table, docs the repo owes
+  itself, acceptance you cannot meet yet, global build/CI traps.
+- `references/guards.md` — copyable guard implementations, `gate.sh` and the pinned-toolchain
+  workflow.
+- `references/tooling-traps.md` — Rust/cargo/clippy and file-editing traps that cost a build
+  round-trip.
+- `references/simulation-traps.md` — behaviour traps: stock thresholds, guard contracts, tick/phase
+  off-by-ones, CLI buffering, seed search.
+- `references/stored-fixtures.md` — stored golden fixtures: file format, recorder, regeneration and
+  the schema-vs-behaviour proof.
+- `references/paid-commitments.md` — the unpayable-bill path and the order money is spent in.
+- `references/scaffolding-workflow.md` — generator-script scaffolding and match-count discipline.
+- `references/adding-a-mechanic.md` — the full sweep through every layer (four-places problem, store
+  checklist, version-bump list).
+- `references/interface-legibility.md` — interface-legibility failure cases and worked numbers.
+- `references/integration-at-agent-volume.md` — CI cadence: measure demand, stage split, platform
+  budget, batching the land, worktrees.

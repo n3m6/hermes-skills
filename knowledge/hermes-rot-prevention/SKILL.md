@@ -57,6 +57,19 @@ Non-native, user-built: the Obsidian-style reference vault (a directory + a skil
 
 ## Pitfalls (each cost real time)
 
+- **A skill body over ~100 k chars stops loading inline — a dead skill with a live usage
+  counter.** `skill_view` on a body that size returns a **~1.4 k preview plus a spillover
+  file path**, and the preview is only the first **~930 chars of SKILL.md** (the metadata
+  block eats the rest). Measured 2026-12-20: `wwx-shadow-wars` is 99.5 k chars, body +
+  metadata 101,416 → spilled; on 12-15 and 12-19 **both** sessions called `skill_view`, got
+  the pointer, and never read the spillover — so the body was effectively unloaded and the
+  12-19 politics read spent 136 tool calls re-deriving ground `references/politics-code-map.md`
+  already covered. Check `wc -m` *and* one real `skill_view` (the preview length is the
+  usable budget). Keep the load-bearing routing — the "read this reference" bullets — inside
+  that first ~900 chars; it is the only part an oversized skill delivers. The fix is a split
+  (move sections into `references/`, leave links), not a rewrite: skill bodies take 1.0 MB
+  of references with no cap, so only the SKILL.md itself has to shrink. Do not keep patching
+  the body of an over-cap skill — every "small" patch pushes the routing further out of view.
 - **Check the ledger before writing the day's fix list.** Hermes runs a built-in
   background review after each turn (`agent.background_review`) that already patches
   or creates skills from what the turn learned; its mutations are in

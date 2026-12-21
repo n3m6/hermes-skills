@@ -1,6 +1,6 @@
 # Scaffolding workflow that works
 
-Depth for the SKILL.md section of the same name: how to create a multi-crate workspace's files without
+Depth for the rust-workspace-build section: how to create a multi-crate workspace's files without
 dozens of hand-written tool calls, and the generation traps that cost a build round-trip.
 
 Hand-writing dozens of files one tool call at a time is slow and loses structure. Instead:
@@ -24,4 +24,4 @@ Hand-writing dozens of files one tool call at a time is slow and loses structure
    importing Hermes skill helpers need the Hermes venv interpreter, which is a different requirement for
    a different reason.
 5. Expect the real bugs to surface at `cargo build` and `cargo test`; treat that pass as part of the
-   deliverable, not as an interruption. The traps in `references/tooling-traps.md` all came from it.
+   deliverable, not as an interruption. The traps in `tooling-traps.md` all came from it.

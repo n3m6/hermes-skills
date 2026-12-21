@@ -29,6 +29,9 @@ self-report are not.
   antigravity-cli, copilot-cli) actually did in a real run rather than what its docs say.
 - **Nudge (C)** — "ask whether it's stuck", "tell it X". The one case where typing into a pane is the
   job.
+- **Drive (D)** — the owner asks you to instruct a session that is already running (herdr, tmux) to
+  carry out a change, steer it mid-run, and see it through to committed and pushed work: "tell
+  opencode to implement X … when it's done commit, rebase on main and push".
 
 Not for: the owner's repos, gates and plan execution (`gated-repo-workflow`), handing a coding task
 to an agent in the first place (the `claude-code` and `codex` skills own delegation — this skill takes
@@ -37,7 +40,8 @@ over once the agent is running), or the design of the agent product's own codeba
 ## Rules that hold in all three modes
 
 1. **Observe, do not drive.** No pane input, no signals to the agent's processes, no killing a run that
-   merely looks slow — unless the owner asked for that specific action. Mode C is that ask.
+   merely looks slow — unless the owner asked for that specific action. Modes C (nudge) and D (drive)
+are those asks.
 2. **The store outranks the pane.** The pane truncates every line to the window width and renders only
    the one session the TUI is attached to; the on-disk transcript is untruncated, sequenced and
    timestamped. Answer from the store, and quote the pane only as "what is on screen".
@@ -228,6 +232,54 @@ Never nudge silently, and never report a nudge as delivered on the pane alone.
 
 Recipe, timings and the wedge signature: `references/opencode.md`.
 
+## D — Drive a session in herdr (`hc`) to a pushed change
+
+herdr is the terminal manager on this box: `~/.local/bin/herdr-core`, aliased `hc`. `hc ls --all
+--table`, `hc get <t>` (JSON: `status.app/state`, `turn`, `cwd`, `title`, `foreground.argv`),
+`hc read <t>`, `hc send <t> "<text>"` (paste + Enter), `hc wait <t> --timeout N --json`,
+`hc keys|interrupt|kill`. Cheat sheet and brief template: `references/herdr.md`.
+
+1. **Hand over a brief file, not a wall of text.** Put the spec at an ignored path in the repo
+   (e.g. `.wwx-cache/briefs/<task>.md`) and send one line: `hc send <t> "Read <abs path> and
+   implement it in full, following the git steps at the end. Work autonomously; reply with the
+   report when done."` The brief carries: measured evidence, exact acceptance criteria and
+   non-goals, repo process/doc requirements, where evidence goes, and the git sequence (stage
+   explicit paths only, fetch/rebase `origin/main`, push, no force). Multi-line paste into a TUI
+   is the fragile path; the file is also the durable record if the session compacts.
+2. **Fast-forward the repo first** when the tree is clean: another agent may also push to main, so
+   hand over from current `origin/main`.
+3. **Wait in tool-sized slices, or in one background wait for a long job.** `hc wait <t>
+   --timeout 390 --json` returns on idle or timeout; keep each wait under the terminal tool's
+   own timeout, then read `hc get <t>` plus `git log --oneline -N` / `git status --short` /
+   the evidence dir. Edits, new commits and an advancing `turn` are the progress signal — the
+   TUI summary strip can show stale compaction notes. A worker turn can run for hours: one
+   11 h turn cost 95 foreground wait calls. Past ~30 min expected, launch
+   `scripts/hc_wait_idle.sh <t>` with `background=true, notify=true` instead — one wake-up
+   when it goes idle — and use the time for independent reads.
+4. **Nudge only on drift, with a concrete instruction.** A second `hc send` while working is
+   queued and delivered into the live context. If an agent has spent an hour reading with no
+   edits, say so: "Enough investigation — start editing now. Keep it minimal: <the edits>.
+   Report residual misses rather than expanding scope." Then inspect the diff and the tests before accepting a commit: a worker that
+   regressed a prior invariant will often replace the old invariant test with one
+   that pins the regression as "the true state" (a zero-onset assertion replaced by
+   "assert N onsets"). If that happened, steer before the commit (or ask for a
+   follow-up commit): keep the earlier invariant test green, scope the new rule so
+   the invariant holds (usually: keep the old rule where it already works, apply
+   the new rule elsewhere), and pin the new residual in a separate test. State the
+   failing number and the required arrangement; do not ask the worker to choose.
+5. **Do not mistake a slow hook for a failure.** Strict pre-commit hooks run workspace-wide
+   clippy and single-job CI builds take tens of minutes; a commit can sit staged or uncommitted
+   for several cycles. Do not interrupt. If the summary says a commit failed, check `git log` —
+   it may have landed on a retry.
+6. **Verify the end state yourself.** `hc get <t>` idle with the turn incremented; read the final
+   screen; then `git fetch origin && git rev-parse HEAD origin/main` must match and the working
+   tree must be clean; read the evidence report's numbers rather than trusting the agent's
+   table. Report its own misses verbatim (e.g. "settlement 1 clean, month 2 re-fires").
+
+Pitfalls: `hc send` presses Enter, so keep the message a single line; `hc read` is a rendered
+screen — do not parse it, use `hc get --json`; prepend `~/.local/bin` to `PATH` when `hc` is not
+found; the session's "push result" is a self-report until `HEAD` equals `origin/main`.
+
 ## Support files
 
 - `references/opencode.md` — opencode's state paths, the `session_v2` / `session_message` / `kv` schema,
@@ -239,3 +291,7 @@ Recipe, timings and the wedge signature: `references/opencode.md`.
   order, running a bundle from a local checkout, the systemd unit, and pre-deploy manifest reading.
 - `references/dsh-superagent.md` — the dsh-superagent bundle: domain model, authorization, execution,
   architecture and customization traps.
+- `scripts/hc_wait_idle.sh <terminal> [max_minutes]` — background-safe wait until a herdr
+  terminal stops working; one notification instead of one wake-up per 390 s slice.
+- `references/herdr.md` — herdr `hc` command surface, the live-state JSON fields, the wait/nudge
+  loop, and a brief-file template for handing a long spec to a running coding-agent session.

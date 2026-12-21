@@ -1,7 +1,7 @@
 # Interface legibility (often the actual deliverable)
 
-Depth for the SKILL.md section of the same name: the failures that make a screen unable to say what
-happened and why. The always-on rules stay in SKILL.md; this is the case detail and the worked numbers.
+The failures that make a screen unable to say what happened and why. The always-on rules stay in
+SKILL.md (`rust-workspace-build.md`); this is the case detail and the worked numbers.
 
 The definition of done usually includes some form of *a human can tell what happened and why*. That is a
 build requirement, not polish, and these failures cost the most:

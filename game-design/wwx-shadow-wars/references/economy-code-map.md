@@ -120,15 +120,15 @@ adoption. `docs/design/06-economy-soft-power.md` §6.4 carries the deferral.
 
 - **`devalue` is not a parity change.** `BroadDecision::Devalue` gets duration 3
   from `broad_admission`, sets `devaluation_until`, and logs `Devalue {
-  previous, current }` with both equal to the current inflation. Its only
-  effect is in `trade.rs::routes`: the seller's route weight is multiplied by
-  `1 + devaluation_export_bonus_ppm` for those clearings. The declared
-  `economy.devalue_inflation_ppm` is mapped and validated but **read by no core
-  code**.
+  previous, current }`. It both scales the seller's route weight by
+  `1 + devaluation_export_bonus_ppm` in `trade.rs::routes` and applies a one-shot
+  price step (`devalued = previous * (1 + inputs.devalue)`) before the bounded
+  monthly change; the peg/conversion model itself stays deferred. Confirm the
+  construction of `inputs.devalue` before naming the balance key that feeds it.
 - **Rivals devalue on any negative trade balance** (`ai/policy/economy.rs`),
   with no reserve condition — W-176 reverted that.
 
-## Currency attack — built, but only one leg is wired
+## Currency attack — both legs wired
 
 `programme:currency-attack` on `verb:economic-warfare` (family E, two stages:
 position capital, then attack). The era gate is a hard-coded `year < 1971`
@@ -137,11 +137,10 @@ authored and unread; `SupplyCut` and smuggling are the same pattern with 1960).
 
 `EffectKind::CurrencyAttack` (`effect.rs`) scales by the **attacker's**
 `financial_depth` and pushes `(until, inflation, flight)` onto the target for
-`currency_attack_months`. Only the flight leg is consumed: the monthly owner
-sums the third element into `currency_attack_pressure`, which feeds the crisis
-flight trigger. The inflation element is stored and hashed but never applied to
-`e.inflation` or the price level. A successful attack currently raises crisis
-pressure and cannot move prices.
+`currency_attack_months`. Both legs are live since P2: the flight element feeds
+`currency_attack_pressure` (crisis flight trigger) and the inflation element
+enters the price block as `inputs.currency_attack_inflation`. Confirm the reader
+at the `change` block before describing an attack's effect.
 
 ## Verifying that a balance key is actually live
 
@@ -173,12 +172,22 @@ The only price equation is in `circuit.rs` (the `unit_cost` → `next = c.price 
 - A basic food/energy shortage withholds `supply.price_control_ppm` of *positive*
   excess — rationing absorbs the shortage instead of the price.
 - `growth` = unit-cost change month over month, clamped ±100%.
-- `change = demand_price·excess + cost_price·growth`, clamped ±`price_step`;
-  price clamped to `[price_floor, price_ceiling]`.
+- `change = demand_price·excess + cost_price·growth + monetary·overhang +
+  currency_attack_inflation`, clamped ±`price_step`. The admitted devaluation
+  multiplier applies once before the bounded change and inflation is measured
+  against the pre-step price; the price is clamped to `[price_floor,
+  price_ceiling]`.
+- **Read the crisis trigger as a gap, not a rate.** At `demand_price_ppm` 0.10
+  the 1.667%/month trigger is a 16.7% excess-demand gap (`trigger_ppm ÷
+  demand_price_ppm`); a 1% monthly move is a 10% gap. When explaining an onset,
+  quote the demand/supply ratio and name the funded buyer row that makes it.
 
-**There is no money-stock term, no velocity, no expectations and no wage
-indexation.** Inflation is a goods-market and unit-cost statistic; money moves it
-only by being spent into `affordable_demand`.
+**No expectations and no wage indexation**, but since P1/P2 the change block
+reads two money channels besides goods-market demand: the monetary-overhang term
+(`inputs.monetary * inputs.overhang`) and the currency-attack inflation leg
+(`inputs.currency_attack_inflation`). Money also moves prices by being spent into
+`affordable_demand`. Do not repeat the old claim that the price law has no money
+term; read `inputs` at the `change` block in `circuit.rs` before describing it.
 
 Readers: the crisis axis, the AI remedy/phase, the projection (`OwnEconomyView`),
 the CLI screen and the hash. Inflation is **own-only** on the wire — a foreign
@@ -186,10 +195,12 @@ observer does not see another state's inflation or price index; only
 `EconomyView.crises` is public. A covert attack on prices is therefore steered by
 a believed reading or noticed only as a started inflation crisis.
 
-Four inflation keys are declared, mapped, validated and read by nothing:
-`economy.monetary_inflation_ppm`, `economy.inflation_decay_ppm`,
-`economy.inflation_sol_erosion_ppm` (plus `economy.devalue_inflation_ppm`). Never
-describe them as behaviour.
+The old note that these inflation keys were declared and unread is stale. After
+P1/P2, `economy.monetary_inflation_ppm` (overhang gain),
+`economy.inflation_sol_erosion_ppm` (erosion gained per unit of above-target
+inflation) and `economy.inflation_decay_ppm` (monthly erosion decay) have live
+readers in `circuit.rs`; check the `inputs.devalue` construction for the key
+feeding the devaluation step before citing `economy.devalue_inflation_ppm`.
 
 Counterfeit consequence: forged units must become spendable demand. Openness
 leaks extra demand into imports (and later into `external_refused` refusals); at
@@ -197,6 +208,149 @@ leaks extra demand into imports (and later into `external_refused` refusals); at
 price ceiling caps cumulative damage; and there is no cash/notes channel, so
 "inject money" means crediting deposits and choosing who bears the unbacked
 liability.
+
+## Diagnosing an opening or crisis wave from an econ-harness trace
+
+Trace schema `wwx-economy-trace-3` (e.g. `<run>/great-power.trace.json`):
+`trace['months'][i]` is one completed month; the opening is `trace['opening']`.
+- `months[i]['states']['state:XXX']['levels']['inflation']` — completed monthly
+  inflation, Q32 raw (divide by 2^32). `['crises']['inflation']` is
+  `[severity_raw, since_tick | null]`: active iff `since_tick` is non-null, and
+  severity is a unit interval, not ppm.
+- `months[i]['monetary']['circuits']['state:XXX']['circulation']['price_transmission']`
+  — the decomposition: `terms_raw` = [demand term, cost term, monetary term,
+  currency-attack term] in Q32, plus `change_raw` and `prices_raw`
+  = [previous, next, bounded]. Read this before blaming anything: it attributes
+  the month's inflation to each term directly.
+- Aggregate across all states and months with Python (median, p10/p90); a wave
+  is a distribution, not one state's reading. `state:USA` is a fine worked
+  example but never the evidence.
+
+Analytic rules:
+- **A settlement-1 wave can be a one-off level correction or a steady-state
+  gap. Test it on the demand/cost terms for months 2..N, not on the active-crisis
+  count.** Severity hysteresis and the recovery rule keep a state `active` after
+  pressure falls, and a state can clear then re-onset; count
+  `levels.inflation > trigger` separately.
+- **If the demand term stays near its opening size in later months, the excess
+  is structural** — nominal spending re-forms each month. A one-settlement crisis
+  grace then only moves the cliff to the next settlement; a threshold tweak or a
+  raised trigger hides a persistent regime instead of removing it. The real fix
+  is a monthly plan identity: record the funded order book every month, extend
+  the W-161 opening balance with every funded buyer (household budget W-162,
+  producer inputs, treasury budget + procurement W-163, investment W-164,
+  black/covert goods), and bind the standing monthly envelopes to the plan's
+  shares (W-301/W-302). Raising opening potential instead rewrites every authored
+  GDP/share/SoL calibration W-161 passed.
+- **W-161 only checks `OpeningBalance { potential, household, inputs, public,
+  stock }` against planned use.** It cannot see private investment orders or a
+  procurement/budget overshoot: those are funded orders the rules place at
+  month 1, not plan rows. Check plan vs actual orders before calling an opening
+  balance wrong.
+- **Verbal crisis names differ from the severity band.** Severity accumulates
+  `excess` per month above trigger and decays by `crisis_recovery_ppm` only when
+  pressure is below `end`; the trigger/end comparisons are strict. Monthly cost
+  = severity × `crisis_*_stability_ppm` and production drag = severity ×
+  `crisis_*_drag_ppm`; at sub-1% severity both are negligible — the damage of a
+  MILD onset is the AI policy wave and the blocked passive stability recovery
+  (`stability_recovery` treats any active crisis as a blocker), not the direct
+  cost. Say which one you mean.
+
+Quirks that cost time:
+- `content/balance/balance.json` line 3 is one enormous `$comment`; grepping the
+  file floods the window. Read the key's numeric line by name, or read the
+  typed `Default` in `crates/core/src/economy_balance.rs`.
+- The harness can exit 1 on an invariant while still writing the report and
+  trace. Read the report/trace and the named invariant in stderr (a stale
+  formula in `crates/econ-harness/src/invariants.rs` is not the economic bug in
+  the report) rather than treating exit 1 as "no data".
+
+## Opening-demand reconciliation (W-301 → W-302): month 1, then the standing monthly plan
+
+- New readings in `crates/core/src/systems/economy/circuit.rs`: `OpeningOrderBook`
+  rows `household`, `inputs`, `public_budget`, `public_procurement`,
+  `private_installation`, `programme`, `other`; `OpeningReconciliation`
+  (`orders`, `orders_total`, `potential_total`, `ratio_ppm`,
+  `within_five_percent`, `check()` — ±5% of opening potential).
+  `CirculationReading` carries `opening_order_book` for the opening month;
+  `truth.domestic.opening_reconciliation(state)` returns it (`None` from month
+  2). Checkpoint layout 11, law pact/71, save 115.
+- Month-0 caps (gated on `tick == 0` / `month == 0`): no private installation
+  units (`investment.rs`); `opening_public_lines` in `monthly.rs` splits the
+  W-163 opening treasury plan into defence/administration/investment lines so
+  budget + procurement draw one plan; opening household shopping is targeted at
+  the W-161 basket (C4 surplus/reserve suspended in month 1, tax cash-timing
+  top-up); producer input/preparation reservations and imports are skipped at
+  tick 0; opening household supply is home-only.
+- Measured after W-301: settlement 1 has 0/69 inflation onsets in every seed and
+  the passive run; month-1 inflation median 0.31%, max 1.18% (all below the
+  1.667% trigger); the 16 curated W-161 checks pass; all 69 order books are
+  within ±5% of potential. 25 states still exceed the 0.5% internal target
+  because actual month-1 supply is 94.5% of opening potential, not because
+  orders are too large.
+- **Month 2 still re-fired after W-301: 51/69 above trigger, median 2.70%,
+  max 5.0%** (month 3: 46 above, 2.10%). The demand term was again the cause
+  (month-2 median term 2.9%). World order rows vs opening plans: public
+  budget+procurement 1.69× (month 3 1.87×), household 1.04× with C4 resumed,
+  private installation 5.4% of supplier orders, residual foreign/other 4.8%.
+  Opening-only reconciliation does not remove the wave; the monthly rules
+  regenerate the gap — the standing monthly plan (W-302 below) is the follow-up.
+- **The 1.69× is an envelope-size mismatch, not a double-spend.** The ordinary
+  monthly `budget_plan` reads `trend.revenue` (W-217), while the W-161 opening
+  plan reads `opening.treasury_units`; defence/admin budget orders and
+  procurement (the public investment priority line) are separate lines of that
+  monthly plan. Month-2 world public orders 164,843 vs the 97,670 opening plan
+  (median state 1.56×; SUN 3.45×, BGR 3.13×). A standing fix reconciles the
+  monthly envelope; it does not dedupe two lanes.
+- Harness: `crates/econ-harness/src/circulation.rs` exports the order book and
+  reconciliation in the opening report; the behavioural tests live in
+  `crates/session/tests/economy_opening.rs` because content admission
+  (`fit.rs::w161_admitted`) is build-time and cannot see runtime orders.
+- Harness invariant drift was fixed separately: the black-recycling check now
+  matches core's quarterly trend step (`delta/4`, min one signum step), the
+  establishment-commitment reserve basis, and the grey patronage fallback.
+- Evidence layout: `.wwx-cache/verify/econ-harness/<tag>/report.txt` plus one
+  directory per run.
+
+### W-302 — standing monthly plan identity (from month 2)
+
+- Every month records the same seven-row funded order book beside potential,
+  reset each month while the opening plan and potential stay stored; the harness
+  report prints per-month rows, orders/potential, demand-price term, inflation
+  median/max, states above trigger, active, onsets and mean severity.
+- The standing monthly public goods envelope (defence + administration +
+  investment/procurement) is the opening plan's public share of potential per
+  state, converted to money at the current price (`plan_public_lines` in
+  `monthly.rs`), replacing the trend-revenue-sized monthly lines. Revenue above
+  it is left unspent (or follows the existing surplus rule). C4 household
+  spending and W-164 installation count in the plan from month 2; W-301's
+  month-1 opening reconciliation stays for month 1 (C4/installation suppressed
+  there) so settlement 1 stays at zero onsets.
+- Pins: law `pact/72`, save `wwx.save/116`, checkpoint layout 12, truth domain
+  still `wwx-truth-v176` (the derived order book is not hashed).
+- Measured after W-302 (shipped-live seed 20260921, 3 months): m1 unchanged
+  clean — median 0.31%, max 1.18%, 0/69 above trigger, 0 onsets, book 676,984 /
+  680,046 = 0.995×, 0/69 outside ±5%. m2 median 1.71%, max 5.0%, 36/69 above
+  trigger, 36 onsets (was 51), book 788,154 = 1.159× potential (+15.9%): rows
+  household 637,640 (93.8%), inputs 14,713 (2.2%), public 26,012 + 55,646
+  (12.0%), installation 54,023 (7.9%), programme/other ~0. m3 median 0.84%, max
+  2.31%, 7 above trigger, 1 onset, book 694,772 = 1.022× — world inside ±5%,
+  but 31/69 states outside ±5% from state dispersion (m2 CAN 2.61×, LUX 0.85×;
+  m3 ISL 1.39×, LUX 0.86×).
+- Reading: after W-302 the plan is not the defect; the month-2 wave is a
+  transition bulge from deferred C4/installation after the suppressed month 1
+  (household jumps to 93.8% of potential) plus state-level dispersion. Options
+  reported, none applied: phase deferred spending over m2–m3 (preferred — the
+  steady state is already ~1.02×); raise potential +15.9% (+10.4% to reach +5%)
+  or cut 9.4% of funded orders; then rebalance states.
+- **Keep a won invariant when a follow-up law changes the monthly rules.** The
+  first W-302 pass let C4/installation and the standing envelope into month 1 as
+  well: the book rose to 1.13× potential and 29–30 states re-entered crisis at
+  settlement 1. The accepted arrangement keeps W-301's opening reconciliation
+  for month 1 and starts the standing rules at month 2. A worker may replace the
+  old zero-onset test with a residual-pinning test when its change regresses the
+  invariant — check the test diff before accepting the commit and steer back to
+  'keep the invariant test, pin the residual separately'.
 
 ## Household readings and economic indicators — what exists
 

@@ -8,7 +8,7 @@ platforms: [linux, macos]
 metadata:
   hermes:
     tags: [starpath, rust, validation, devnet, ci, planning, docs]
-    related_skills: [gated-rust-workspace, gated-repo-workflow, private-repo-access]
+    related_skills: [gated-repo-workflow, private-repo-access]
 ---
 
 # starpath
@@ -39,8 +39,8 @@ ADR plus spec amendment, an obligations-register entry, a `docs/results/` record
 that decides a state flip).
 
 Not for: the sibling `mariner` repo on its own (its spike code and CSVs are cited here, but a
-mariner-only task is not this skill), or a generic multi-crate Rust build (that is
-`gated-rust-workspace`).
+mariner-only task is not this skill), or a generic multi-crate Rust build (that is Mode D of
+`gated-repo-workflow`).
 
 ## Rules that hold across the repo
 

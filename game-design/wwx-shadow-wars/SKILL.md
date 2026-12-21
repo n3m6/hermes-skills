@@ -1,6 +1,6 @@
 ---
 name: wwx-shadow-wars
-description: "Use for WWX design work or competitor game research."
+description: "Use for WWX design, code, or competitor work."
 version: 1.2.0
 platforms: [linux, macos, windows]
 metadata:
@@ -18,10 +18,12 @@ hegemony. Not a pitch to a publisher - the doc is a build guide for a solo dev.
 
 ## When to Use
 
-Use for any WWX design edit, review, options paper, or competitor research that
-feeds the design. Read the owning reference before writing:
+Use for any WWX design edit, review, options paper, or competitor research. Read
+the owning reference before writing:
 
+- Code map before grepping: `references/{politics,economy,population,alignment-tier}-code-map.md`
 - Ruled mechanic or constant: [design-change propagation](references/design-change-propagation.md).
+- How a mechanic behaves in the code today: [simulation code reading](references/simulation-code-reading.md).
 - Milestones, companions and deferred briefs: [milestone and design documents](references/milestone-and-design-documents.md).
 - "How much is done / what is missing / what would commercial take?": [build status and gap assessment](references/build-status-assessment.md).
 - Status, completion or "what is left": [status and completion audit](references/status-and-completion-audit.md).
