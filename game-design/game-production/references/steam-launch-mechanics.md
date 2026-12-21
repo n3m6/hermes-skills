@@ -32,7 +32,9 @@ six months at a time.
 - Registration closes **6-8 weeks** before the event. Developer Preview ~5 weeks
   ahead; Press Preview ~11 days ahead (the demo must be live by then). Registration
   can be cancelled before Press Preview.
-- Editions run three times a year (February, June, October).
+- Editions run three times a year (February, June, October), but Valve cancelled
+  the February 2027 edition to rework review and onboarding and said the format
+  needs changing - confirm an edition exists, and its rules, before planning on it.
 - **Early Access disqualifies you permanently** - EA is a release.
 
 ## Wishlist-to-purchase conversion (launch week, P25-P75)
@@ -62,10 +64,51 @@ mechanics: they live in the `product-teardown` skill's `game-market-metrics`
 reference. Cite every number with its source and
 date-of-pull; review counts are a proxy, never units.
 
+## When the store is flooded (the AI-slop era)
+
+Snapshot taken Dec 2026 - re-pull before quoting, and name the tracker: SteamDB
+counts games only, store-listing trackers include Early Access and demos, so their
+monthly totals differ.
+- Monthly releases rose from ~1.6k (Jan 2026) to ~6.1k (Nov 2026) on a store-listing
+  tracker; ~53% of new pages carried a generative-AI disclosure; ~71% of a month's
+  releases still had fewer than 10 reviews at 30 days, and ~7% reached 50 reviews at
+  80%+ positive. "AI-disclosure growth" and "total release growth" are different
+  series - do not let one stand in for the other.
+- Next Fest is saturated too (~7.3k entrants in the Oct 2026 edition by one press
+  count) and the Feb 2027 edition was cancelled outright. Never build a launch
+  date on a fest whose format is in flux.
+
+What this changes in the plan:
+- Discovery is a trust problem, not a reach problem. The scarce goods are a trusted
+  recommendation and proof of substance. Prefer, in order: an owned email list; a
+  free browser-playable slice that travels as a link without Steam; 15-25
+  hand-picked long-form creators (`strategy-genre-reach.md`); the genre's product
+  subreddits and alt-history mod communities; then Steam as the conversion
+  endpoint. Paid acquisition is a tax here, not a channel.
+- Audit the live funnel before recommending anything. Fetch the public site HTML and
+  check the capture form has a real action/backend (an `onsubmit="return false"`
+  form, or a form with no `action`, discards every email); check the press address
+  is real (a placeholder is a trust tell) and a press kit exists.
+- Clear the title before the store page. Search Steam's storesearch endpoint and
+  the App Store (`itunes.apple.com/search?term=...`; `lookup?id=...` returns the
+  release date) for the exact title. A same-name same-genre listing - even a small
+  free mobile game - splits search and can sink the mark; run a trademark clearance
+  before commissioning a capsule.
+- Sell "auditable", not "human-made". An agent-assisted build cannot claim "no AI"
+  and the audience will disprove it; receipts are the signal: replay hashes, dated
+  dev diaries, sourced data, a design register. The capsule is the one asset to buy
+  from a human artist - an AI-made capsule is the slop tell.
+- Design the demo for the link economy: 20-30 minutes, one scenario around the one
+  novel mechanic, no install or account, ending in a shareable record. It is the
+  asset creators play and communities can link to.
+
 ## Fest-ish calendar (as announced, through June 2027)
 
-- Next Fest: Oct 19-26 2026 (registration closed) - **Feb 22 - Mar 1 2027** (register
-  by Jan 10) - **Jun 14-21 2027** (register by Apr 25) - October 2027 TBA.
+- Next Fest: Oct 19-26 2026 (past) - **Feb 22 - Mar 1 2027: CANCELLED** (Valve,
+  30 Nov 2026, no replacement; registered games auto-deregistered) - **Jun 14-21
+  2027: targeted** (Valve to confirm in early 2027; the pre-cancellation register
+  date was Apr 25) - October 2027 TBA. A game released before June is ineligible
+  for June; Early Access counts as a release.
 - Seasonal sales: Winter Dec 17 2026 - Jan 4 2027 - Spring Mar 18-25 2027 - Summer
   Jun 24 - Jul 8 2027.
 - Strategy-adjacent themed fest on the announced 2027 calendar: **Real-Time Strategy

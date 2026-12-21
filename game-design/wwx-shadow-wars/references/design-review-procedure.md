@@ -2,7 +2,9 @@
 
 Use when the owner asks for a game-design review, an appeal analysis, a
 "what is working / not working / what should I improve" answer, an options paper
-about a system, or supplies feature notes and asks for design ideas. The design docs are only half the evidence: the review must
+about a system, a "how big would switching X to Y be / what would it imply"
+scoping question, or supplies feature notes and asks for design ideas. The
+design docs are only half the evidence: the review must
 distinguish **designed**, **built**, and **passes its own acceptance axes**, or it
 will praise systems the build does not have.
 
@@ -48,6 +50,121 @@ architecture choices and their trade-offs; (5) the recommended package; (6) an
 acceptance sketch; (7) the open questions only the owner can answer. Put the
 headline and the recommendation in the chat reply as well — the owner should not
 have to open the file to find the answer.
+
+## Change-impact scoping ("how big would switching X to Y be?")
+
+A scoping question is a chat answer unless the owner asks for a written record:
+a size verdict, the implications across the system, and the cheapest path that
+would satisfy the owner's actual goal. Do not write a build plan or options
+paper unless asked.
+
+1. **Read the owning design section before the code — status tags and
+   arithmetic included.** A `[DECIDED]` block often already priced the
+   alternative: `02-core-framework.md` §2.2's tick table says a daily world tick
+   is 36,500 ticks, 0.79 s/tick at the 8-hour century target, "the world
+   outruns the player's ability to read a notification". Quote the decided
+   target the change would break rather than re-deriving it.
+2. **Split the question into its readings before costing one.** "Switch to a
+   daily clock" is at least three changes: a display-only calendar day, a
+   sub-month operation tier, or the world tick itself. Give each a rough size
+   and analyse the expensive one. Check whether the cheap reading is a seam the
+   design already declared (a tier that exists as a shell — see
+   `docs/status.md`) and make implementing that seam the recommendation.
+3. **Count the blast radius before writing prose.** Per-crate concept counts,
+   files against total `.rs`, `#[test]` count, the unit's keys in `content/`,
+   balance leaves, and the horizon bounds:
+
+   ```sh
+   for d in crates/*; do
+     printf '%s %s\n' "$(grep -rn '\bTick\b' --include='*.rs' "$d" | wc -l)" "$d"
+   done | sort -rn
+   grep -rl '\bTick\b' --include='*.rs' crates | wc -l
+   find crates -name '*.rs' | wc -l
+   grep -rn '#\[test\]' --include='*.rs' crates | wc -l
+   grep -rho '"[a-z_]*months[a-z_]*"' content --include='*.json' | sort | uniq -c
+   ```
+
+   For scale, the clock question measured `Tick` in 393 of 855 `.rs` files
+   (5,749 occurrences), 655 files mentioning month, 4,123 tests, 238
+   `*_months` keys in content (145 of 1,285 balance leaves). Re-measure and say
+   what was counted.
+4. **Walk the layers that carry the assumption**: the time type and its
+   accessors/week mapping (a 365-day year still needs a leap-year and stray-day
+   rule); the phase loop and its content phase contract; the settlement owner
+   (`systems/economy.rs::month` — monthly postings, commitments, bounds, exact
+   closures); the per-system rate laws and durations (population drift,
+   one-battle-per-month in four weekly rounds, politics terms, research flows,
+   AI cadence); the wire protocol and clients; determinism and saves; pacing
+   and the measured performance gates.
+5. **The determinism break is the one-way door.** Draws are
+   `hash(seed, purpose_tag, entity_id, tick)` (design §13.1,
+   `docs/determinism.md`), so a tick-basis change alters every draw on the same
+   calendar date: replays, continuity checkpoints, stored campaigns and golden
+   fixtures all break. Old saves refuse by name or run frozen content
+   (§13.6). Call it a campaign-contract bump, not a migration.
+6. **Quote the benchmark and the felt cost, not one.** Design §13.8 and
+   `docs/build-and-test.md` hold the release numbers (ms/tick, late/early
+   ratio, memory, journal); the live `wwx play` session is seconds per month and
+   superlinear (see the playtest traps). The benchmark was taken on another box
+   and is not what the player feels.
+7. **Close with the cheaper path and a spike.** If the full change is still
+   wanted, name the smallest experiment that would de-risk it (step one law at
+   the new cadence; measure drift and cost) before committing.
+
+### Sub-month tiers: the weekly operation clock
+
+When the option is the weekly operation clock (the two-tier design's second
+tier, §13.2) rather than a daily world tick, the monthly world, its rates and
+the 13-phase contract stay put; scope it on these points.
+
+- **It is a shell today.** `time.rs` has `Week`, `weeks_in_month`,
+  `weeks_before`, `week_of`, 5,200 weeks a century; `Sim::week()` exists;
+  `Sim::operations_running()` returns `false`; `Crisis` carries `week` and
+  `active_weeks` (never incremented). §17.15.4 already puts
+  `advance_operation_clock()` after the phase loop.
+- **A closed weekly set**: only running programme stages and crises — cost
+  tracks activity, not world size. War's four weekly rounds live inside the
+  monthly war phase, not this clock. Economy, pops, research, elections and AI
+  strategic planning stay monthly; no rate rebalance.
+- **The month is the session/save transaction boundary — the real work.**
+  `Session::advance(months)` completes whole months and
+  `PlayerSession::advance_with_observation` observes only between months; the
+  continuation envelope records decisions by month, keeps one hash per month
+  (`monthly_hashes`/`checkpoints`, 1,200-month cap) and rebuilds the whole
+  month prefix on failure. A stop at week k of month m needs week-stamped
+  decisions, per-week checkpoints, week-granular advance/stop and a new
+  continuation format — the "mid-month weekly clock/save architecture" that is
+  one of the three blockers holding B5 (with step 8a and step 8).
+- **Programmes go week-stepped.** `Stage.months` + `months_served` (9
+  programmes, 21 stages, 1–18 months) are re-authored in weeks or mapped onto
+  the 4/5-week month. Monthly charges, upkeep and `exposure_a_month_ppm` stay
+  monthly accounting — charge on the month, not per week. A week-timed
+  resolution draw needs a week-qualified key.
+- **Crises are the main customer and already decided** (§9a.6, W-284): weekly
+  posture, offers live at week start, 13 active weeks, freeze/reopen, no
+  per-week prompt. Today threshold crises settle on the monthly tick
+  (`systems/war/crisis.rs::month`). Weekly crisis actions need a scoped weekly
+  AI path for participants — W-044's AI budget is inside the monthly tick, so
+  do not run the whole AI weekly.
+- **The week mapping becomes player-visible.** `weeks_in_month` gives
+  Mar/Jun/Sep/Dec five weeks and the rest four (4×8+5×4=52) and `decisions.md`
+  still records this mapping as an implementation decision the design has not
+  confirmed. Ratify it before a weekly deadline ("13 active weeks" is not three
+  months) reaches the player.
+- **Interrupts and wire.** INTERRUPT hooks at week boundaries; `advance N
+  months` must be able to stop mid-month; `unrun_months`, `months_ran` and stop
+  reasons need a week position; protocol version bump (`wwx/87`).
+  `Calendar.week` already exists in the view.
+- **Performance holds if the tier stays sparse** (the hook returns false
+  today; 5,200 idle checks a century cost nothing), but it sits outside the
+  13-phase CI order contract and needs its own read/write contract. §2.2 prices
+  it at 5.5 s/step at 8 h — four invisible steps inside the 24 s/month decision
+  budget.
+
+**Pitfall — `content/balance/balance.json` floods grep.** Its `$comment` is
+tens of KB of calibration rationale on one line; a grep on the file returns the
+whole comment. Load it with Python and walk the leaves (e.g. count keys
+containing `month`) instead.
 
 ## Phased build plan (after the choice)
 

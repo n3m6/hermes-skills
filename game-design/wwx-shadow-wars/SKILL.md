@@ -10,11 +10,21 @@ metadata:
 
 # WWX: Shadow Wars - design doc maintenance
 
+**Change-impact scoping ("how big would switching X to Y be?"): see `references/design-review-procedure.md`.**
+
 WWX: Shadow Wars is the owner's solo game design project: a pausable real-time
 grand strategy game, Earth 1945-2045, where nuclear deterrence makes direct war
 between great powers impossible, so conquest happens via espionage and hybrid
 war. The player is head of state of a rising power aiming at global economic
 hegemony. Not a pitch to a publisher - the doc is a build guide for a solo dev.
+
+**Public surface (not design; not in `docs/design/`):** the concept site is
+`paxatomica.dev` (source in `site/concept/` plus its WordPress publisher scripts),
+live and publicly using the title Pax Atomica; it says release not announced and
+browser first. An iOS strategy game also ships as Pax Atomica (Varsalus, Inc.), so
+treat the title as contested until a clearance search says otherwise. Go-to-market
+work is `game-production` Mode C; marketing notes still never go into the game
+repo.
 
 ## When to Use
 

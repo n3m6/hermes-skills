@@ -137,8 +137,12 @@ slice? a demo? a date already announced?) — the right answer at the design-doc
 is nearly the opposite of the right answer inside the launch window, so tier every
 recommendation by horizon: now / 6–18 months / launch window / structural.
 
-Procedure: find the incumbents by searching the store with the game's own pitch;
-pull store search → app details → reviews, then read the incumbent's **news feed**
+Procedure: audit the live surface first — fetch the game's public site and check the
+capture form has a real action/backend and the press contact is real, and search
+Steam and the App Store for the exact title (a same-name same-genre listing is a
+name-collision risk to settle before the announcement) → find the incumbents by
+searching the store with the game's own pitch; pull store search → app details →
+reviews, then read the incumbent's **news feed**
 (cadence, subject list, every public release-date slip) — it is the competitor's
 marketing machine written down and the single most useful fetch in the exercise →
 pull the market numbers with the store and review endpoints in the `product-teardown`
@@ -164,11 +168,15 @@ incumbent owns must be derived by *difference*; publisher fit is a question abou
 their shipped portfolio, and a publisher already shipping in the exact slot is a
 conflict of interest to name rather than a warm lead; a devlog cadence is the only
 marketing asset a pre-build game can accumulate; crowdfunding is a marketing event,
-not a funding mechanism — it needs the audience first.
+not a funding mechanism — it needs the audience first; in a flooded store the
+scarce goods are trusted recommendation and proof of substance — an owned email
+list, a free browser-playable slice and auditable receipts outrank any store-side
+trick, and an agent-assisted build sells "auditable", never "human-made".
 
-Mechanics, deadlines and the fest calendar: `references/steam-launch-mechanics.md`
-(re-check dates — Valve rotates the themes yearly). Genre reach, creator outreach
-and publisher routes: `references/strategy-genre-reach.md`.
+Mechanics, deadlines and the fest calendar (including the crowded-store playbook):
+`references/steam-launch-mechanics.md` (re-check dates — Valve rotates the themes
+yearly). Genre reach, creator outreach and publisher routes:
+`references/strategy-genre-reach.md`.
 
 ## Support files
 
@@ -185,7 +193,8 @@ and publisher routes: `references/strategy-genre-reach.md`.
 - `references/text-interfaces.md` — screen grammar, semantic style layer, glyph and
   colour vocabulary, receipts, numeric tables, terminal testing, golden screens.
 - `references/steam-launch-mechanics.md` — the Steam funnel in order, Next Fest
-  eligibility and deadlines, wishlist-conversion benchmarks, fest calendar.
+  eligibility and deadlines, wishlist-conversion benchmarks, fest calendar, the
+  crowded-store (AI-slop) playbook.
 - `references/strategy-genre-reach.md` — the genre's market shape, where its
   audience lives, creator outreach rules, the publisher-fit table, a worked
   occupied-slot pitch.

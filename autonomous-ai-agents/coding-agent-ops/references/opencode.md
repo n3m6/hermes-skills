@@ -9,9 +9,13 @@ runs as another user.
   A second alias pointing at the same target (e.g. `opencode2`) is how a second concurrent instance is
   started; both report the same `opencode --version`, so the alias name is not a version difference.
 - The TUI spawns a long-lived child: `opencode.exe serve --service`. One per box, shared by instances — its
-  presence does not mean anyone is attached to a session. **Every shell tool command is a child of this
-  service**, not of the TUI and not of the session's `opencode -s ses_...` process: while a gate test
-  compiles, `pgrep -P <tui-pid>` shows nothing and the job lives under the service pid.
+  presence does not mean anyone is attached to a session. **Every shell tool command runs below this
+  service**, not under the TUI and not under the session's `opencode -s ses_...` process: `serve --service`
+  spawns an `opencode-pty daemon --runtime-dir ~/.local/state/opencode/pty --name ...`
+  (`~/.cache/opencode/bin/opencode-pty/<ver>/opencode-pty`), and the bash/tail/test processes are its
+  children. While a gate test compiles `pgrep -P <tui-pid>` shows nothing; walk the service's child tree
+  (`ps -eo pid,ppid,stat,args --forest`) and look under the pty daemon. An exited job can sit there as a
+  zombie (`<defunct>`, state `Z`) for hours.
 
 ## State directories
 
@@ -165,8 +169,9 @@ for r in cur.execute("select seq,time_created,data from session_message "
 (the same hash appears under `snapshot/`). The launching tool message records the id and that path in
 `state.metadata.shellID`, plus a text part reading "Command moved to the background (shell ID: ...)".
 
-Foreground shell tool calls still write to a `.out` under the same directory, and their processes are
-children of the shared `serve --service` pid — not of the TUI. Read the newest `.out` for the verdict line
+Foreground shell tool calls still write to a `.out` under the same directory, and their processes run
+under the shared `serve --service` process (children of its `opencode-pty` daemon) — not of the TUI.
+Read the newest `.out` for the verdict line
 (`job: <id>: ok (exit 0) in <n> s`, or the failing test name); a pid that disappears between two reads is a
 job that ended, so re-read the file before calling anything wedged.
 
@@ -179,6 +184,19 @@ The failure signatures, in the order they fire:
    stays 0, and the session's max `time_created` still equals the parked turn.
 4. `kv` keeps `status: "running"` for that shell indefinitely; the next run adds a *second* row, so stale
    rows accumulate across wedges.
+
+A second wedge leaves the `.out` intact and is easy to misread as "still running":
+
+- The background job ends, but its pid lives on as `<defunct>` (state `Z`) under the `opencode-pty`
+  daemon, which never reaps it.
+- The agent's foreground shell call is `tail --pid=<job pid> -f /dev/null; cat <...>.out` with
+  `timeout: 0`, still `state.status='running'`. GNU `tail --pid` polls with `kill(pid, 0)`, which
+  succeeds for a zombie, so the wait never returns.
+- The `.out` is present and final (e.g. the `job: ... fail (exit 1)` verdict): the result is on disk and
+  only the wait is stuck. No `synthetic` row, no `idle` row, `resume_attempts` stays 0; the session
+  row's `time_updated` can land on the `.out` mtime with no new `seq`.
+- On the owner's request, kill the `tail`: the shell's `cat` runs next, the shell tool returns with the
+  output, and the agent sees the verdict without anything being typed into the pane.
 
 Everything under the shell directory is reaped, so a long run whose only result lives there can be lost.
 When a run must be recoverable, have it write outside that directory instead of trusting the capture:

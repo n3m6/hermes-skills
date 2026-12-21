@@ -23,8 +23,8 @@ self-report are not.
 - **Launch & supervise (A)** — installing, upgrading, running or keeping alive an agent harness or a
   harness profile/plugin bundle (dsh and similar): "run it from my checkout", "make it survive a
   reboot".
-- **Inspect (B)** — "there's an opencode session in a tmux — do you see it?", "what's the last
-  message", "what is that agent doing right now", "is it still working", "check status now"; or
+- **Inspect (B)** — "there's an opencode session in a tmux or a herdr terminal — do you see it?",
+  "what's the last message", "what is that agent doing right now", "is it still working", "check status now"; or
   learning what a benchmark subject (opencode, codex, cline, aider, pi, claude-code, cursor,
   antigravity-cli, copilot-cli) actually did in a real run rather than what its docs say.
 - **Nudge (C)** — "ask whether it's stuck", "tell it X". The one case where typing into a pane is the
@@ -121,11 +121,11 @@ authorization, execution and customization traps).
 
 ## B — Inspect a live session
 
-**1. Locate it — tmux and ps, not assumptions.**
+**1. Locate it — tmux, herdr and ps, not assumptions.**
 
 ```bash
 tmux ls
-tmux list-panes -a -F '#{session_name}:#{window_index}.#{pane_index} #{pane_pid} #{pane_current_command} #{pane_current_path} #{pane_tty}'
+tmux list-panes -a -F '#{session_name}:#{window_index}.#{pane_index} #{pane_pid} #{pane_current_command} #{pane_current_path} #{pane_tty} #{pane_title}'
 tmux capture-pane -p -t <session>:<win> -S -60      # the visible screen; the TUI render
 ps -eo pid,ppid,etime,pcpu,args --sort=-pcpu | grep -iE 'opencode|codex|aider|claude|cursor|cline' | grep -v grep
 ```
@@ -133,6 +133,12 @@ ps -eo pid,ppid,etime,pcpu,args --sort=-pcpu | grep -iE 'opencode|codex|aider|cl
 `#{pane_title}` usually carries the agent's own session/task name, so capture it too. Hermes runs in its
 own terminal session: the tmux you are asked about is almost never the one you are executing in, and a
 `cd` failure from a stale session cwd says nothing about the agent's session.
+
+If the owner says the agent runs "with herdr" (`herdr-core`, CLI `hc`), `hc ls --all --table` (or
+`--json`) lists its terminals and `~/.local/state/herdr-core/default/terminals.json` holds each
+terminal's `foreground` (`name`, `argv`, `cwd`). A herdr row whose agent is `bash` can still be showing
+the agent: if `foreground.argv` is `["tmux","attach"]` (name `tmux: client`), herdr only holds a shell
+attached to a tmux session — inspect that tmux session. More: `references/herdr-terminals.md`.
 
 **2. Identify** the real binary, cwd and repo from `/proc` before describing it (rule 4).
 
@@ -156,16 +162,20 @@ repeating it.
 - *Parked* — the turn ended cleanly on a background command: the last message is a status line followed
   by `type='idle'`, and the agent resumes when that command finishes.
 - *Wedged* — parked, but the resume can never arrive. Prove all of it before saying wedged: the
-  command's process is gone from `ps`; its output file is gone or the store still lists the job as
-  running; there is no `type='synthetic'` resume row and the session's max `time_created` still equals
-  the parked turn; and it has been silent far longer than the command should take, with no other
-  session on the box explaining the CPU.
+  command's process is gone from `ps` or is a zombie (`<defunct>`, state `Z`) that its parent never
+  reaps; its output file is gone or holds the finished verdict while the store still lists the tool or
+  job as running; there is no `type='synthetic'` resume row, no `idle` row, and the session's max
+  `time_created` still equals the parked turn; and it has been silent far longer than the command
+  should take, with no other session on the box explaining the CPU.
 
-Wedging is a real, repeating defect, not a slow model: the background job's output is reaped as the job
-ends, the completion notification then fails to deliver, the persistent job record is never reconciled,
-and the agent waits forever with no error shown anywhere. State what is unrecoverable (if the output was
-reaped, that run's result is gone and must be re-run) and separate the version-control fallout — work
-left uncommitted in the tree — from the agent's own report.
+Wedging is a real, repeating defect, not a slow model, in two shapes: the background job's output is
+reaped as the job ends and the completion notification fails to deliver; or the agent waits in a
+foreground `tail --pid=<job pid> -f /dev/null; cat <.out>` whose target has exited but lingers as a
+zombie — `kill(pid, 0)` succeeds for a zombie, so the wait never ends while the verdict sits in the
+`.out`. Either way the persistent job record is never reconciled and the agent waits forever with no
+error shown anywhere. State what is unrecoverable (if the output was reaped, that run's result is gone
+and must be re-run) and separate the version-control fallout — work left uncommitted in the tree — from
+the agent's own report.
 
 **6. Answer "how far did it get" from the transcript timeline, not the pane.** Progress against a
 review/plan checklist ("which finding did it finish last?") is recoverable read-only: take every
@@ -184,12 +194,20 @@ Pitfalls:
 
 - **The pane is not the session.** A child/subagent session keeps writing to the store while the pane
   shows the parent, so a pane frozen for ten minutes can have live work behind it. Check the newest
-  messages across ALL sessions by time and follow `parent_id` to find the child tree.
+  messages across ALL sessions by time and follow `parent_id` to find the child tree. A parent that is
+  `idle`/`succeeded` while a child session has no `idle` row is waiting on that child — the task is not
+  finished, even though the top-level session says `succeeded`.
 - **Order by the store's own sequence and time columns**, never rowid or the order rows come back.
 - **"Waiting" next to a running shell means the turn ended, not the work.** The agent resumes when the
   command finishes.
 - **A `| tail -N` pipeline writes nothing until the command exits.** A zero-byte or absent output file
   is not evidence of failure; judge liveness from the process.
+- **A zombie blocks a `tail --pid` wait forever.** GNU `tail --pid=<p>` polls existence with
+  `kill(p, 0)`, which still succeeds for a `<defunct>` process its parent never reaps. A job whose
+  `.out` already holds the verdict (even `fail (exit 1)`) can sit behind a foreground `tail --pid`
+  shell call marked `running` for hours; check `ps -o pid,ppid,stat,args` for state `Z` and its parent
+  (the `opencode-pty` daemon) before calling the work lost. On the owner's request, killing the `tail`
+  lets the shell's next command (`cat <.out>`) return the output to the agent.
 - **A shared agent log receives lines from every invocation on the box, including your own probes.** A
   `--version` or update check you run lands in the same file; attribute by run id and role before
   calling anything the session's activity.
@@ -203,9 +221,11 @@ Pitfalls:
 - **Do not chase the agent's HTTP API for state.** The service URL and secret are in its state dir, but
   the auth scheme is not the obvious Bearer header and guessing costs calls; the on-disk store is
   authoritative and cheap.
-- **An agent's shell commands run under the shared `serve --service` process, not the TUI.** `pgrep -P
-  <tui-pid>` is empty while a gate test compiles; find the job by its command line under the service pid
-  and read its `shell/<hash>/sh_*.out`. Trace from the service, and check `cwd` before assuming a repo.
+- **An agent's shell commands run below the shared `serve --service` process, not the TUI.** They are
+  children of its `opencode-pty` daemon (`serve --service` → `opencode-pty daemon --runtime-dir .../pty`)
+  and can sit there as zombies after exit; `pgrep -P <tui-pid>` is empty while a gate test compiles.
+  Find the job by its command line in the service's child tree and read its `shell/<hash>/sh_*.out`.
+  Trace from the service, and check `cwd` before assuming a repo.
 - **`max(seq)` stays flat while a tool call runs.** The next row is written when the model produces its
   next assistant message, so `session_v2.time_updated` moving with no new `seq` means the same turn is
   still open — not that it advanced. Judge the turn by `max(seq)` plus the absence of a later `idle` row.
@@ -283,8 +303,10 @@ found; the session's "push result" is a self-report until `HEAD` equals `origin/
 ## Support files
 
 - `references/opencode.md` — opencode's state paths, the `session_v2` / `session_message` / `kv` schema,
-  read-only query recipes, the work-list progress timeline, the background-shell wedge signature, and the
+  read-only query recipes, the work-list progress timeline, the background-shell wedge signatures, and the
   pane/log/nudge procedure.
+- `references/herdr-terminals.md` — herdr-core (`hc`) terminal listing, its state file, `foreground`, and
+  what a tmux-attached herdr terminal looks like.
 - `scripts/opencode_timeline.py` — read-only dump of a session's current-turn timeline: work-item ids
   quoted in reasoning, edit/gate commands, tool status, and the newest shell-output tails.
 - `references/dsh-profiles-and-bundles.md` — the dsh command surface, profile layout and composition
